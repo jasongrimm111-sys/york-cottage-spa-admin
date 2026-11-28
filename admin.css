@@ -1362,3 +1362,5 @@ button:has(> .cflag){position:relative;overflow:visible}
 .row-acts{overflow:visible}
 .rl-h{font-size:14px;margin:18px 0 8px;letter-spacing:.02em}
 #rl-prices .rl-tbl td{vertical-align:top}
+/* email previews in a box grow to the email's full height: the box scrolls, not the email (user 2026-11-28) */
+.modal .mail-frame{height:auto;min-height:300px;overflow:hidden;flex:none}

@@ -231,7 +231,7 @@
       </tbody></table></div>
       <p class="small muted" style="margin-top:10px">Statuses update a few times a day for two weeks. “Opened” counts guests whose mail app showed pictures; some apps hide opens, so the real figure is usually higher.</p>`,
       wire: el => {
-        $('#cpView', el).onclick = () => A.modal({ title: show(cp.subject), size: 'wide', ok: 'Close', cancel: '', body: `<iframe class="mail-frame" sandbox="allow-popups" srcdoc="${esc(html(cp, { first: 'Sophie', name: 'Sophie Turner' }))}"></iframe>` });
+        $('#cpView', el).onclick = () => A.modal({ title: show(cp.subject), size: 'wide', ok: 'Close', cancel: '', body: `<iframe class="mail-frame" sandbox="allow-popups allow-same-origin" scrolling="no" srcdoc="${esc(html(cp, { first: 'Sophie', name: 'Sophie Turner' }))}"></iframe>`, onOpen: m => A.fitMail(m) });
         $('#cpCopy', el).onclick = () => { const n = { ...JSON.parse(JSON.stringify(cp)), id: uid('cp'), status: 'draft', created: new Date().toISOString(), by: St.S.user.name, sentAt: null, count: 0, sentBy: null, subject: cp.subject + ' (copy)' }; list().push(n); A.change('campaigns', null, 'Marketing email copied'); location.hash = '#/campaign/' + n.id; };
       } };
   }
