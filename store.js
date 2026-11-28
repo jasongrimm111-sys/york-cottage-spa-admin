@@ -94,7 +94,61 @@
     const DEMO_NAMES = { s1: 'Gemma Burke', s2: 'Georgie Parker' }; (db.cfg.staff || []).forEach(st => { if (DEMO_NAMES[st.id] && /^Therapist \d$/.test(st.name)) st.name = DEMO_NAMES[st.id]; });
     db.cfg.photos = db.cfg.photos || {}; if (!db.cfg.photos['staff:s1']) db.cfg.photos['staff:s1'] = 'img/demo-gemma.jpg';   // Gemma's profile picture (demo only)
     if (!db.tickets) db.tickets = (root.YCSeed.make().tickets || []);   // demos saved before Support existed
+    try { db.outbox = (db.outbox || []).filter(o => !o.sampleEmail).concat(sampleMails(db)); } catch (e) { console.warn('sample emails', e); }
     return db;
+  }
+  // sample emails of every kind for the demo's bookings and guests (user 2026-11-28): made when the demo loads, never stored
+  // or sent. One guest gets the lot: the first recent stay with a balance, and their other bookings.
+  function sampleMails(db) {
+    const cfg = db.cfg, T = (cfg.emails || {}).templates || {}, out = [], now = new Date(), NOW = now.toISOString(), today = NOW.slice(0, 10);
+    const gbp = n => '£' + (+n || 0).toLocaleString('en-GB', { minimumFractionDigits: Math.round((+n || 0) * 100) % 100 ? 2 : 0, maximumFractionDigits: 2 });
+    const site = ((cfg.business || {}).siteUrl || 'https://yorkcottages.grimmittgames.com/').replace(/\/?$/, '/');
+    let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const rid = () => 'sm' + Array.from({ length: 11 }, () => 'abcdefghijklmnopqrstuvwxyz0123456789'[Math.floor(rnd() * 36)]).join('');
+    const iso = (d, hm) => d + 'T' + hm + ':00.000Z';
+    const push = (key, at, to, v, extra) => { const t = T[key]; if (!t || !to || at > NOW) return;
+      const fill = x => String(x).replace(/\{(\w+)\}/g, (m, k) => v[k] != null ? v[k] : m);
+      out.push(Object.assign({ id: rid(), at, done: at, by: 'Automatic', status: 'sent', type: 'email', template: key, to, subject: fill(t.subject), body: fill(t.body).replace(/\n{3,}/g, '\n\n'), sampleEmail: true }, extra || {})); };
+    const valsFor = b => { const c = b.customer || {}; let q; try { q = E.quote(cfg, b, today); } catch (e) { return null; }
+      const paid = E.paid(b), names = Array.from({ length: b.guests }, (_, k) => ((b.guestList || [])[k] || {}).name || (k === 0 ? ((c.first || '') + ' ' + (c.last || '')).trim() : 'Guest ' + (k + 1)));
+      return { q, paid, v: { first: c.first || '', name: ((c.first || '') + ' ' + (c.last || '')).trim(), ref: b.ref, product: (cfg.products[b.product] || {}).name || b.product, when: E.whenText(cfg, b),
+        details: E.bookingDetails(cfg, b, names), total: gbp(q.total), paid: gbp(paid), due: gbp(Math.max(0, q.total - paid) || q.total),
+        balanceLine: q.balance && paid < q.total ? '\nStill to pay: ' + gbp(q.total - paid) + ' by ' + E.fdate(q.balanceDue) : '', dueDate: q.balanceDue ? E.fdate(q.balanceDue) : '',
+        payLink: site + 'pay.html?ref=' + b.ref + '&k=demo', manageLink: site + 'manage.html?ref=' + b.ref + '&m=' + String(b.date).slice(0, 7) + '&k=demo', findUs: E.findUs(cfg),
+        consultLink: site + 'consult.html?ref=' + b.ref + '&k=demo', reviewLink: (cfg.business || {}).googleReviewUrl || site, reasonLine: '', refundLine: '', message: '', site } }; };
+    const bks = (db.bookings || []).filter(b => b.customer && b.customer.email && b.ref && cfg.products[b.product]);
+    const many = em => bks.some(x => x.status === 'cancelled' && x.customer.email.toLowerCase() === em.toLowerCase()), okShow = b => b.status !== 'cancelled' && b.status !== 'pending' && E.addD(b.date, b.nights || 0) < today && b.date >= E.addD(today, -40);
+    const show = bks.find(b => okShow(b) && b.product === 'break' && many(b.customer.email)) || bks.find(b => okShow(b) && many(b.customer.email)) || bks.find(b => okShow(b) && b.product === 'break' && E.addD(b.date, b.nights || 0) < today && b.date >= E.addD(today, -40))
+      || bks.find(b => b.status !== 'cancelled' && b.status !== 'pending' && E.addD(b.date, b.nights || 0) < today && b.date >= E.addD(today, -40));
+    const showMail = show ? show.customer.email.toLowerCase() : '';
+    let i = 0, cut = 0; const people = new Map();
+    for (const b of bks) { const r = valsFor(b); if (!r) continue; i++; const { q, paid, v } = r, to = b.customer.email, bk = { bookingId: b.id, ref: b.ref };
+      people.set(to.toLowerCase(), b.customer);
+      const end = E.addD(b.date, b.nights || 0), md = E.addD(b.date, -(18 + (i % 25))), made = iso(md < today ? md : E.addD(today, -(1 + (i % 20))), '10:1' + (i % 10));
+      if (b === show) { const d0 = E.addD(b.date, -40);
+        push('pay', iso(d0, '10:12'), to, Object.assign({}, v, { due: gbp(q.deposit || q.total) }), bk); push('confirm', iso(d0, '15:40'), to, v, bk);
+        push('changed', iso(E.addD(b.date, -30), '14:20'), to, v, bk);
+        push('balance', iso(E.addD(b.date, -21), '09:00'), to, Object.assign({}, v, { due: gbp(Math.round(q.total / 2)), dueDate: E.fdate(E.addD(b.date, -14)) }), bk);
+        push('preArrival', iso(E.addD(b.date, -3), '09:00'), to, v, bk); push('dayOf', iso(b.date, '08:00'), to, v, bk); push('review', iso(E.addD(end, 1), '10:00'), to, v, bk); continue; }
+      if (b.status === 'pending') { push('pay', made, to, Object.assign({}, v, { due: gbp(q.deposit || q.total) }), bk); continue; }
+      push('confirm', made, to, v, bk);
+      if (b.status === 'cancelled') {
+        push('cancel', iso(E.addD(made.slice(0, 10), 4) < today ? E.addD(made.slice(0, 10), 4) : today, '07:05'), to, Object.assign({}, v, { reasonLine: '\nReason: Change of plans', refundLine: paid > 0 ? '\nRefunded: ' + gbp(paid) + ' to your original payment method' : '' }), bk); continue; }
+      if (i % 7 === 0) push('changed', iso(E.addD(made.slice(0, 10), 3), '14:20'), to, v, bk);
+      if (q.balance && q.balanceDue && paid < q.total) push('balance', iso(E.addD(q.balanceDue, -7), '09:00'), to, v, bk);
+      const recent = E.addD(today, -30) <= end;
+      if (recent || b.date >= today) push('preArrival', iso(E.addD(b.date, -3), '09:00'), to, v, bk);
+      if (recent) push('dayOf', iso(b.date, '08:00'), to, v, bk);
+      if (recent && end < today) push('review', iso(E.addD(end, 1), '10:00'), to, v, bk);
+    }
+    const dayP = cfg.products.day || Object.values(cfg.products)[0];
+    const gift = (c, k, code) => { const v = { name: c.first, code, value: gbp([100, 50, 75, 150][k % 4]), expires: E.fdate(E.addD(today, 280 - k * 20)), site };
+      push('voucher', iso(E.addD(today, -60 + k), '12:30'), c.email, v); return v; };
+    const wait = (c, k) => { const d = E.addD(today, 6 + k * 4); push('waitlist', iso(E.addD(today, -1 - k), '16:45'), c.email, { first: c.first, product: dayP.name, when: E.fdate(d) + ' · Morning 09:30–13:30', guests: String(2 + (k % 3)), bookLink: site + 'book.html?date=' + d, until: E.fdate(E.addD(today, 1)) + ' 12:00' }); };
+    if (show) { const c = show.customer, v = gift(c, 0, 'YC-GIFT42'); push('voucherExpiry', iso(E.addD(today, -1), '09:00'), c.email, Object.assign({}, v, { balance: gbp(40), expires: E.fdate(E.addD(today, 28)) })); wait(c, 0); }
+    [...people.values()].filter((_, k) => k % 11 === 3).slice(0, 5).forEach((c, k) => { gift(c, k + 1, 'YC-' + String(4021 + k * 37)); if (k < 3) wait(c, k + 1); });
+    db.showcaseRef = show ? show.ref : '';
+    return out.sort((a, b) => (a.at < b.at ? -1 : 1));
   }
   // add any settings missing from saved data (new features) without touching saved values
   function deepFill(o, d) {
@@ -145,7 +199,7 @@
       const files = [...S.dirty]; S.dirty.clear(); set('status', 'saving');
       try {
         // demo: sample consultation forms are recreated when needed, so only forms filled in by hand are kept (browser storage is small)
-        if (S.mode === 'demo') { localStorage.setItem(DEMO_KEY, JSON.stringify({ ...S.DB, consults: (S.DB.consults || []).filter(c => !c.sample).slice(-30) })); }
+        if (S.mode === 'demo') { localStorage.setItem(DEMO_KEY, JSON.stringify({ ...S.DB, consults: (S.DB.consults || []).filter(c => !c.sample).slice(-30), outbox: (S.DB.outbox || []).filter(o => !o.sampleEmail) })); }
         else {
           for (const f of files) await writeFile(f);
           publishSoon();
