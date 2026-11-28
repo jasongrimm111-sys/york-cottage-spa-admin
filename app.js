@@ -378,13 +378,22 @@
       <div class="auth-box"><div class="auth-card">
       ${vaultMissing ? `<div class="eyebrow">First set-up</div><h2>Create the owner login</h2><p class="lead">This connects the portal to its private data store on GitHub and makes you the owner. You only do this once. It starts with York Cottage’s settings already in place (sessions, prices, rooms, treatments, two therapists), and no sample bookings.</p>
         <ol class="steps-list"><li>On GitHub, create a fine-grained access key with access to <b>${St.CONF.adminRepo}</b>, <b>${St.CONF.dataRepo}</b> and <b>${St.CONF.liveRepo}</b>, with <b>Contents: Read and write</b>.</li><li>Paste it below with your name, email and a strong password.</li><li>The key is saved only in encrypted form, unlocked by your password.</li></ol>
-        <form id="setupF">${A.f.text('name', 'Your name', '', { ac: 'name' })}<div style="height:10px"></div>${A.f.text('email', 'Email', '', { type: 'email', ac: 'username' })}<div style="height:10px"></div>${A.f.text('pass', 'Password (10+ characters)', '', { type: 'password', ac: 'new-password' })}<div style="height:10px"></div>${A.f.text('token', 'GitHub access key', '', { type: 'password', ac: 'off' })}
+        <form id="setupF">${A.f.text('name', 'Your name', '', { ac: 'name' })}<div style="height:10px"></div>${A.f.text('email', 'Email', '', { type: 'email', ac: 'username' })}<div style="height:10px"></div>${A.f.text('pass', 'Password', '', { type: 'password', ac: 'new-password' })}<div style="height:10px"></div>${A.f.text('token', 'GitHub access key', '', { type: 'password', ac: 'off' })}
         <div class="auth-msg" id="am"></div><button class="btn pri" type="submit">Set up the portal</button></form>`
       : `<div class="eyebrow">Welcome back</div><h2>Sign in</h2><p class="lead">For York Cottage staff only.</p>
         <form id="loginF"><div class="fld" style="margin-bottom:12px"><label for="le">Email</label><input class="inp" id="le" type="email" autocomplete="username" required></div>
         <div class="fld" style="margin-bottom:12px"><label for="lp">Password</label><input class="inp" id="lp" type="password" autocomplete="current-password" required></div>
         <label class="chk" style="margin-bottom:6px"><input type="checkbox" id="lk"> <span>Keep me signed in on this device for 30 days</span></label>
-        <div class="auth-msg" id="am">${esc(msg || '')}</div><button class="btn pri" type="submit">Sign in</button></form>`}
+        <div class="auth-msg" id="am">${esc(msg || '')}</div><button class="btn pri" type="submit">Sign in</button>
+        <button class="btn" type="button" id="bioB" hidden style="width:100%;justify-content:center;margin-top:10px">${A.ic.lock || ''} Sign in with fingerprint or face</button>
+        <p class="small" style="margin-top:14px"><a href="#" id="forgotL">Forgot your password?</a></p></form>
+        <form id="resetF" hidden><p class="small muted" style="margin-bottom:12px">Ask an owner for a reset code (Settings → Users → Reset password). Codes last 48 hours and work once.</p>
+          <div class="fld" style="margin-bottom:12px"><label for="re">Email</label><input class="inp" id="re" type="email" autocomplete="username" required></div>
+          <div class="fld" style="margin-bottom:12px"><label for="rc">Reset code</label><input class="inp" id="rc" autocomplete="one-time-code" placeholder="XXXX-XXXX-XXXX-XXXX" required></div>
+          <div class="fld" style="margin-bottom:12px"><label for="rp">New password</label><input class="inp" id="rp" type="password" autocomplete="new-password" required></div>
+          <label class="chk" style="margin-bottom:6px"><input type="checkbox" id="rk"> <span>Keep me signed in on this device for 30 days</span></label>
+          <div class="auth-msg" id="rm"></div><button class="btn pri" type="submit">Set new password and sign in</button>
+          <p class="small" style="margin-top:14px"><a href="#" id="backL">Back to sign in</a></p></form>`}
       ${!vaultMissing && !/[?&]demo\b/.test(location.search) ? '' : `<div class="or">or</div><button class="btn" id="demoB" style="width:100%;justify-content:center">Explore the offline demo</button>
       <p class="small muted" style="margin-top:14px">The offline demo uses made-up guests and keeps everything in this browser only. Nothing is saved to York Cottage’s data.</p>`}
       </div></div></div>`;
@@ -400,11 +409,28 @@
       try { await St.signIn($('#le').value, $('#lp').value, $('#lk').checked); localStorage.removeItem('yc-admin-lock'); await settle(t0, St.S.user && St.S.user.name); boot2(); }
       catch (err) { L.n++; if (L.n >= 5) { L.until = Date.now() + 15 * 60000; L.n = 0; } localStorage.setItem('yc-admin-lock', JSON.stringify(L)); ov.remove(); am.textContent = err.message; btn.disabled = false; btn.textContent = 'Sign in'; }
     };
+    // fingerprint / face sign-in, shown when this device has it set up (user 2026-11-28)
+    const SecM = window.YCSecurity, bioB = $('#bioB');
+    if (bioB && SecM && SecM.hints().some(h => h.rp === SecM.rpId())) SecM.bioAvailable().then(ok => { if (ok) bioB.hidden = false; });
+    if (bioB) bioB.onclick = async () => { const am = $('#am'); am.textContent = ''; const ov = document.createElement('div'), t0 = Date.now();
+      try { const go = St.bioSignIn($('#lk').checked); ov.innerHTML = A.loader('Signing you in…', true); document.body.append(ov); await go; await settle(t0, St.S.user && St.S.user.name); boot2(); }
+      catch (err) { ov.remove(); am.textContent = /NotAllowed|AbortError|cancel/i.test(err.name + err.message) ? 'Fingerprint sign-in was cancelled.' : err.message; } };
+    // forgotten password: a reset code from an owner
+    const rf = $('#resetF'), fl = $('#forgotL'), bl = $('#backL');
+    if (fl) fl.onclick = e => { e.preventDefault(); lf.hidden = true; rf.hidden = false; $('#re').value = $('#le').value; if (SecM) SecM.meter($('#rp'), () => ({ email: $('#re').value })); $('#rc').focus(); };
+    if (bl) bl.onclick = e => { e.preventDefault(); rf.hidden = true; lf.hidden = false; };
+    if (rf) rf.onsubmit = async e => { e.preventDefault(); const rm = $('#rm'), btn = $('button[type=submit]', rf);
+      const L = JSON.parse(localStorage.getItem('yc-admin-lock') || '{"n":0,"until":0}');
+      if (L.until > Date.now()) { rm.textContent = `Too many tries. Try again in ${Math.ceil((L.until - Date.now()) / 60000)} minutes.`; return; }
+      btn.disabled = true; rm.textContent = 'Checking…';
+      try { await St.resetUse($('#re').value, $('#rc').value, $('#rp').value, $('#rk').checked); localStorage.removeItem('yc-admin-lock'); boot2(); A.toast('Password changed. You’re signed in.'); }
+      catch (err) { if (!/characters|common|name|email|Mix|repeat|runs|space/i.test(err.message)) { L.n++; if (L.n >= 5) { L.until = Date.now() + 15 * 60000; L.n = 0; } localStorage.setItem('yc-admin-lock', JSON.stringify(L)); } rm.textContent = err.message; btn.disabled = false; } };
     const sf = $('#setupF');
+    if (sf && SecM) SecM.meter($('[data-k=pass]', sf), () => ({ email: (A.read(sf) || {}).email, name: (A.read(sf) || {}).name }));
     if (sf) sf.onsubmit = async e => {
       e.preventDefault(); const v = A.read(sf), am = $('#am');
       if (!v.name || !A.validEmail(v.email)) { am.textContent = 'Please enter your name and email'; return; }
-      if ((v.pass || '').length < 10) { am.textContent = 'Use a password of at least 10 characters'; return; }
+      { const why = window.YCSecurity ? window.YCSecurity.passwordProblem(v.pass, { email: v.email, name: v.name }) : ''; if (why) { am.textContent = why; return; } }
       if (!v.token) { am.textContent = 'Paste the GitHub access key'; return; }
       am.textContent = 'Checking the key…';
       try { await St.setup(v); boot2(); } catch (err) { am.textContent = err.message; }

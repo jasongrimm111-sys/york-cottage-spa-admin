@@ -365,7 +365,11 @@
     return gh;
   }
   // first set-up: the owner's login; the settings start from the York Cottage defaults (no sample bookings)
+  const Sec = () => root.YCSecurity; const pwCheck = (pass, ctx) => { const why = Sec() ? Sec().passwordProblem(pass, ctx) : (String(pass || '').length < 12 ? 'Use at least 12 characters' : ''); if (why) throw new Error(why); };
+  // the protected owner (Grimmitt Games): only they can change their own sign-in (user 2026-11-28)
+  const guard = (u, what) => { if (u && u.protected && (!S.user || S.user.id !== u.id)) throw new Error('This account is protected. Only its owner can ' + what + ' it.'); };
   async function setup({ name, email, pass, token }) {
+    pwCheck(pass, { email, name });
     S.gh = await checkToken(token); S.mode = 'live';
     if (await getVault()) throw new Error('This portal is already set up. Sign in instead.');
     const k = await newMaster(), id = await sha('u:' + norm(email));
@@ -377,16 +381,18 @@
   // admin users (owner): each user's own email + password unlocks the master key
   async function users() { return S.mode === 'live' ? (await getVault()) || { users: [] } : JSON.parse(localStorage.getItem('yc-admin-demo-users') || 'null') || { users: [{ id: 'demo', name: 'Gemma Burke', role: 'owner', staffId: 's1', added: new Date().toISOString() }] }; }
   async function addUser({ name, email, pass, role, staffId }) {
-    if (S.mode === 'demo') { const v = await users(); v.users.push({ id: 'd' + Date.now(), name, email: norm(email), role, staffId: staffId || null, added: new Date().toISOString() }); localStorage.setItem('yc-admin-demo-users', JSON.stringify(v)); return; }
+    if (S.mode === 'demo') { pwCheck(pass, { email, name }); const v = await users(); v.users.push({ id: 'd' + Date.now(), name, email: norm(email), role, staffId: staffId || null, added: new Date().toISOString() }); localStorage.setItem('yc-admin-demo-users', JSON.stringify(v)); return; }
     const v = await getVault(), sess = await sessNow();
     if (!sess || !sess.k) throw new Error('Sign out and in again, then add the user');
-    const id = await sha('u:' + norm(email)); v.users = v.users.filter(u => u.id !== id);
+    pwCheck(pass, { email, name });
+    const id = await sha('u:' + norm(email));
+    if (v.users.some(u => u.id === id)) throw new Error('That email already has a sign-in. To give them a new password, use Reset password.');
     v.users.push({ id, name, role, staffId: staffId || null, added: new Date().toISOString(), box: await lock(email, pass, { k: sess.k }) });
     await saveVault(v);
   }
   async function removeUser(id) {
-    if (S.mode === 'demo') { const v = await users(); v.users = v.users.filter(u => u.id !== id); localStorage.setItem('yc-admin-demo-users', JSON.stringify(v)); return; }
-    const v = await getVault();
+    if (S.mode === 'demo') { const v = await users(); guard(v.users.find(u => u.id === id), 'remove'); v.users = v.users.filter(u => u.id !== id); localStorage.setItem('yc-admin-demo-users', JSON.stringify(v)); return; }
+    const v = await getVault(); guard(v.users.find(u => u.id === id), 'remove');
     if (!v.users.some(u => u.id !== id && u.role === 'owner')) throw new Error('Keep at least one owner');
     v.users = v.users.filter(u => u.id !== id); await saveVault(v);
   }
@@ -394,7 +400,7 @@
   async function renameUser(id, name) {
     name = String(name || '').trim().replace(/\s+/g, ' '); if (name.length < 2) throw new Error('Add a name');
     if (S.mode === 'demo') { const v = await users(); const u = v.users.find(x => x.id === id); if (u) u.name = name; localStorage.setItem('yc-admin-demo-users', JSON.stringify(v)); }
-    else { const v = await getVault(), u = (v.users || []).find(x => x.id === id); if (!u) throw new Error('That user wasn’t found'); u.name = name; await saveVault(v); }
+    else { const v = await getVault(), u = (v.users || []).find(x => x.id === id); if (!u) throw new Error('That user wasn’t found'); guard(u, 'rename'); u.name = name; await saveVault(v); }
     if (S.user && S.user.id === id) {
       S.user.name = name;
       try { const ss = JSON.parse(sessionStorage.getItem('yc-admin-sess') || 'null'); if (ss && ss.user) { ss.user.name = name; sessionStorage.setItem('yc-admin-sess', JSON.stringify(ss)); } } catch (e) {}
@@ -403,10 +409,11 @@
     return name;
   }
   async function changePassword(cur, next) {
+    pwCheck(next, { email: S.user && S.user.email, name: S.user && S.user.name });
     if (S.mode === 'demo') return;
     const v = await getVault(), u = v.users.find(x => x.id === S.user.id);
     const sec = await unlock(S.user.email, cur, u.box).catch(() => { throw new Error('Your current password isn’t right'); });
-    u.box = await lock(S.user.email, next, sec); await saveVault(v);
+    u.box = await lock(S.user.email, next, sec); delete u.reset; await saveVault(v);
   }
   // swap the GitHub key (e.g. before it expires); every login keeps working
   async function replaceToken(token) {
@@ -415,6 +422,55 @@
     const gh = await checkToken(token), v = await getVault();
     v.tokenBox = await boxWith(sess.k, { token }); S.gh = gh; await saveVault(v);
     sess.token = token; if (localStorage.getItem('yc-admin-keep')) await remember(sess); else sessionStorage.setItem('yc-admin-sess', JSON.stringify(sess));
+  }
+
+  // ---------- password reset (user 2026-11-28) ----------
+  // an owner makes a one-time code for someone (their email is needed: it's part of what locks their sign-in); valid 48 hours
+  async function resetCreate(email) {
+    if (S.mode !== 'live') throw new Error('Password resets work in the live portal');
+    const sess = await sessNow(); if (!sess || !sess.k) throw new Error('Sign out and in again first');
+    const v = await getVault(), id = await sha('u:' + norm(email)), u = (v.users || []).find(x => x.id === id);
+    if (!u) throw new Error('No one signs in with that email. Check it matches their sign-in email exactly.');
+    guard(u, 'reset');
+    const code = Sec().newCode(), until = new Date(Date.now() + 48 * 3600e3).toISOString();
+    u.reset = { box: await lock(email, code.replace(/-/g, ''), { k: sess.k }), until, by: S.user.name, at: new Date().toISOString() };
+    await saveVault(v); audit('Password reset code made for ' + u.name);
+    return { code, until, name: u.name };
+  }
+  // the person uses the code: their new password replaces the old one, the code stops working
+  async function resetUse(email, code, pass, keep) {
+    const v = await getVault(); if (!v) throw new Error('This portal hasn’t been set up yet');
+    const id = await sha('u:' + norm(email)), u = (v.users || []).find(x => x.id === id);
+    const bad = 'That email or reset code isn’t right, or the code has expired. Ask an owner for a new one.';
+    if (!u || !u.reset || new Date(u.reset.until).getTime() < Date.now()) throw new Error(bad);
+    pwCheck(pass, { email, name: u.name });
+    let sec; try { sec = await unlock(email, String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, ''), u.reset.box); } catch (e) { throw new Error(bad); }
+    const token = (await openWith(sec.k, v.tokenBox)).token; S.gh = GH(token); S.mode = 'live';
+    const cur = await getVault(), me = cur.users.find(x => x.id === id); me.box = await lock(email, pass, { k: sec.k }); delete me.reset;
+    await saveVault(cur);
+    return signIn(email, pass, keep);
+  }
+  // ---------- fingerprint / face sign-in (user 2026-11-28) ----------
+  async function bioSetup() {
+    if (S.mode !== 'live') throw new Error('Fingerprint sign-in works in the live portal');
+    const sess = await sessNow(); if (!sess || !sess.k) throw new Error('Sign out and in again first');
+    const entry = await Sec().bioCreate({ userId: S.user.id, email: S.user.email, name: S.user.name, secret: { k: sess.k } });
+    const v = await getVault(), u = v.users.find(x => x.id === S.user.id); if (!u) throw new Error('Your sign-in wasn’t found');
+    u.bio = (u.bio || []).filter(x => x.device !== entry.device || x.cred === entry.cred).slice(-4).concat(entry); await saveVault(v);
+    audit('Fingerprint sign-in set up on ' + entry.device + ' by ' + S.user.name); return entry;
+  }
+  async function bioRemove(cred) {
+    const v = await getVault(), u = v.users.find(x => x.id === S.user.id); if (!u) return;
+    u.bio = (u.bio || []).filter(x => x.cred !== cred); await saveVault(v);
+    Sec().setHints(Sec().hints().filter(h => h.cred !== cred)); audit('Fingerprint sign-in removed by ' + S.user.name);
+  }
+  async function bioSignIn(keep) {
+    const v = await getVault(); if (!v) throw new Error('This portal hasn’t been set up yet');
+    const { user: u, sec } = await Sec().bioGet(v);
+    const token = (await openWith(sec.k, v.tokenBox)).token;
+    const sess = { token, k: sec.k, user: { id: u.id, email: norm(sec.email), name: u.name, role: u.role, staffId: u.staffId || null } };
+    if (keep) await remember(sess); else sessionStorage.setItem('yc-admin-sess', JSON.stringify(sess));
+    return start('live', sess);
   }
 
   // ---------- consultation forms (encrypted end to end) ----------
@@ -455,6 +511,6 @@
   }
   function audit(what, ref) { if (!what) return; S.DB.audit.push({ at: new Date().toISOString(), by: S.user ? S.user.name : 'Admin', what, ref: ref || '' }); }
 
-  root.YCStore = { S, CONF, reloadTickets, signIn, resume, renameUser, reload, sessName: async () => { try { const x = await sessNow(); return x && x.user ? x.user.name : ''; } catch (e) { return ''; } }, startDemo, setup, signOut, users, addUser, removeUser, changePassword, replaceToken, consultKey, makeConsultKey, saveConsult, listConsults, touch, saveNow, publish, queue, audit, getVault, month, sha, loadDemo, DEMO_KEY,
+  root.YCStore = { S, CONF, reloadTickets, signIn, resume, renameUser, reload, sessName: async () => { try { const x = await sessNow(); return x && x.user ? x.user.name : ''; } catch (e) { return ''; } }, startDemo, setup, signOut, users, addUser, removeUser, changePassword, replaceToken, resetCreate, resetUse, bioSetup, bioRemove, bioSignIn, consultKey, makeConsultKey, saveConsult, listConsults, touch, saveNow, publish, queue, audit, getVault, month, sha, loadDemo, DEMO_KEY,
     onChange: f => S.listeners.push(f) };
 })(this);

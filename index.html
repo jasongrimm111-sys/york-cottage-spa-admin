@@ -2,6 +2,8 @@
 <html lang="en-GB">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://static.wixstatic.com https://raw.githubusercontent.com https://*.githubusercontent.com https://yorkcottages.grimmittgames.com https://www.yorkcottagespa.com; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://*.githubusercontent.com https://yorkcottages.grimmittgames.com https://www.yorkcottagespa.com https://*.workers.dev; frame-src 'self' https://yorkcottages.grimmittgames.com https://www.yorkcottagespa.com; media-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#2f3b32">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -14,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="admin.css?v=171128zc1">
+<link rel="stylesheet" href="admin.css?v=171128zg1">
 </head>
 <body>
 <noscript>The York Cottage admin needs JavaScript.</noscript>
@@ -22,12 +24,13 @@
 <script src="engine.js?v=171128ze1"></script>
 <script src="seed.js?v=171201d"></script>
 <script src="consult.js?v=171202i"></script>
-<script src="store.js?v=171128zc4"></script>
-<script src="app.js?v=171128zb2"></script>
+<script src="security.js?v=171128zg1"></script>
+<script src="store.js?v=171128zg1"></script>
+<script src="app.js?v=171128zg1"></script>
 <script src="email-html.js?v=171128zb2"></script>
 <script src="views-ops.js?v=171128zb6"></script>
 <script src="views-setup.js?v=171128zv"></script>
-<script src="views-sales.js?v=171128ze1"></script>
+<script src="views-sales.js?v=171128zg1"></script>
 <script src="views-dayops.js?v=171202n"></script>
 <script src="views-consult.js?v=171202s"></script>
 <script src="views-roles.js?v=171202n"></script>
@@ -41,6 +44,6 @@
 <script src="views-marketing.js?v=171128zb4"></script>
 <script src="views-rules.js?v=171128zv"></script>
 <script src="views-reports.js?v=171128ze1"></script>
-<script>YCA.boot();</script>
+<script>if (window.top !== window.self) { document.documentElement.innerHTML = ""; window.top.location = window.self.location; } else YCA.boot();</script>
 </body>
 </html>
