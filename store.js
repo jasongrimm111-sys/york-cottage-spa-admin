@@ -153,7 +153,8 @@
   }
   // the Grimmitt Games fee can't be changed through the admin (user 2026-11-28): it's frozen as loaded, so no screen, restore or
   // script in the browser can alter it. Grimmitt Games changes it in the data store directly.
-  function lockPlatform(cfg) { const p = Object.freeze({ ...(root.YC_DEFAULTS.platform || {}), ...(cfg.platform || {}) });
+  function lockPlatform(cfg) { const deep = o => { if (o && typeof o === 'object') { Object.values(o).forEach(deep); Object.freeze(o); } return o; };
+    const p = deep(JSON.parse(JSON.stringify({ ...(root.YC_DEFAULTS.platform || {}), ...(cfg.platform || {}) })));
     try { Object.defineProperty(cfg, 'platform', { get: () => p, set: () => {}, enumerable: true, configurable: false }); } catch (e) {} }
   root.YCLockPlatform = lockPlatform;
   // add any settings missing from saved data (new features) without touching saved values

@@ -283,9 +283,11 @@
     if (tab === 'grimmitt') { const pf = cfg.platform || {}, nm = esc(pf.name || 'Grimmitt Games'), t0 = today(), m0 = t0.slice(0, 8) + '01';
       const now = E.platformFee(cfg, A.DB().bookings, m0, t0);
       body = `<div class="card" style="max-width:820px"><div class="card-h"><h3>${nm} licence fee</h3><span class="pill-lock">${A.ic.lock || '🔒'} Locked</span></div>
-        <div class="gg-fee"><b>${(+pf.feePct || 0).toLocaleString('en-GB', { maximumFractionDigits: 2 })}%</b><span>of all booking money taken (payments less refunds)</span></div>
+        <div class="gg-fee"><b>${E.platformRate(cfg, t0).toLocaleString('en-GB', { maximumFractionDigits: 2 })}%</b><span>of all booking money taken (payments less refunds)</span></div>
         <p class="small">${nm} sends an invoice at the start of each month for the previous month’s fee.</p><p class="small muted">This rate is set by ${nm} and can’t be changed here, by anyone. To discuss it, contact ${nm}.</p>
-        <p class="small">This month so far: ${gbp(now.taken)} taken, so the fee is <b>${gbp(now.fee, 2)}</b>. <a href="#/reports/fee">See the monthly report</a></p></div>
+        <p class="small">This month so far: ${gbp(now.taken)} taken, so the fee is <b>${gbp(now.fee, 2)}</b>. <a href="#/reports/fee">See the monthly report</a></p>
+        <table class="tbl" style="margin-top:12px"><thead><tr><th>Rate</th><th>From</th><th>To</th></tr></thead><tbody>${E.platformRates(cfg).slice().reverse().map(r => `<tr><td>${(+r.pct).toLocaleString('en-GB', { maximumFractionDigits: 2 })}%</td><td>${fdy(r.from)}</td><td>${r.to ? fdy(r.to) : 'Now'}</td></tr>`).join('')}</tbody></table>
+        <p class="small muted">Each payment is charged at the rate in force on the day it was taken, so a new rate never changes earlier months.</p></div>
       <div class="card" style="max-width:820px"><div class="card-h"><h3>What’s included</h3></div>
         <ul class="gg-list"><li><b>The website and admin portal</b>${nm} manages them, with updates and fixes.</li>
         <li><b>Running costs</b>Hosting, the booking and payment connections and the background jobs are all covered.</li>
