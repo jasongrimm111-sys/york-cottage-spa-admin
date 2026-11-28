@@ -210,6 +210,8 @@
         else {
           for (const f of files) await writeFile(f);
           publishSoon();
+          // booking sites on: a booking change starts the Beds24 sync straight away, so the sites stay up to date (2026-11-28)
+          try { const ch = ((S.DB.cfg.channels || {}).beds24) || {}; if (ch.on && files.some(f => f.startsWith('bookings/'))) await S.gh.put(CONF.dataRepo, 'channels/ping/' + Date.now() + '.json', { at: new Date().toISOString(), by: 'admin' }, null, 'Booking changed: update the booking sites'); } catch (e) {}
         }
         S.lastSaved = new Date(); S.lastError = ''; set('status', 'saved');
       } catch (e) { files.forEach(f => S.dirty.add(f)); S.lastError = e.message; set('status', 'error'); console.error(e); }

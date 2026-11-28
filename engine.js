@@ -891,6 +891,39 @@
       taken += a; fee += a * pc / 100; n++; ids.add(b.id); pcts.add(pc); } }));
     if (!pcts.size) pcts.add(E.platformRate(cfg, to));
     return { pct: [...pcts].sort((a, b) => a - b).map(x => x.toLocaleString('en-GB', { maximumFractionDigits: 2 })).join(' / '), taken: Math.round(taken * 100) / 100, fee: Math.round(fee * 100) / 100, payments: n, bookings: ids.size }; };
+  // ---------- booking sites (Beds24) (user 2026-11-28) ----------
+  // What goes to Beds24 for each mapped room and the whole house, day by day: numAvail (1 free / 0 not), price1..price5 (spa
+  // break per room per night for 2 sharing, for stays of 1..5 nights), minStay, override 'noCheckIn' on days a break can't start.
+  // Also returns why each day is closed, for the admin. C = cfg.channels.beds24.
+  E.channelCalendar = (cfg, bookings, C, today, days) => {
+    C = C || {}; const ahead = Math.min(540, days || +C.daysAhead || 365), ix = E.index(cfg, bookings || []), brk = (cfg.products || {}).break || {}, house = (cfg.products || {}).house || {};
+    const up = 1 + (+C.markupPct || 0) / 100, perNight = k => brk.priceN && brk.priceN[k] ? Math.round(2 * brk.priceN[k] / k * up) : null;
+    const brkNights = new Set(Object.values(brk.arriveDays || {}).flat()), start1 = new Set((brk.arriveDays || {})['1'] || []);
+    const rooms = [];
+    for (const [ours, theirs] of Object.entries(C.rooms || {}).filter(([, t]) => t)) {
+      const days2 = [];
+      for (let i = 0; i < ahead; i++) { const d = addD(today, i), w = dow(d);
+        const roomTaken = ((ix.rooms || {})[d] || []).includes(ours), houseTaken = !!(ix.house || {})[d];
+        const closed = E.closedAllDay(cfg, d, ['rooms', 'product:break', 'room:' + ours]);
+        const why = brk.active === false ? 'Spa breaks switched off' : roomTaken ? 'Booked' : houseTaken ? 'Whole house booked' : closed ? 'Closed' : !brkNights.has(w) ? 'Not a spa break night (Fri/Sat)' : '';
+        const day = { from: d, to: d, numAvail: why ? 0 : 1 };
+        for (let k = 1; k <= 5; k++) { const p = perNight(k); if (p) day['price' + k] = p; }
+        if (!start1.has(w)) day.override = 'noCheckIn';
+        days2.push({ day, why }); }
+      rooms.push({ ours, roomId: +theirs || theirs, days: days2 }); }
+    let houseCal = null;
+    if (C.houseRoomId) { const days2 = [];
+      for (let i = 0; i < ahead; i++) { const d = addD(today, i);
+        const busy = ((ix.rooms || {})[d] || []).length > 0 || !!(ix.house || {})[d], spaBusy = Object.keys((ix.spa || {})[d] || {}).length > 0;
+        const closed = E.closedAllDay(cfg, d, ['rooms', 'product:house']);
+        const why = house.active === false ? 'Whole house switched off' : (ix.house || {})[d] ? 'Booked' : busy ? 'Bedrooms booked' : spaBusy ? 'Spa booked that day' : closed ? 'Closed' : '';
+        days2.push({ day: { from: d, to: d, numAvail: why ? 0 : 1, price1: Math.round((+house.night || 0) * up), minStay: +house.minN || 2 }, why }); }
+      houseCal = { ours: 'house', roomId: +C.houseRoomId || C.houseRoomId, days: days2 }; }
+    // the request body Beds24 receives: one entry per room, days with the same values joined into ranges
+    const merge = list => { const out = []; for (const { day } of list) { const p = out[out.length - 1]; if (p) { const { from: a, to: b, ...pv } = p, { from: c, to: d, ...v } = day; if (JSON.stringify(pv) === JSON.stringify(v) && addD(b, 1) === c) { p.to = d; continue; } } out.push({ ...day }); } return out; };
+    const body = rooms.concat(houseCal ? [houseCal] : []).map(r => ({ roomId: r.roomId, calendar: merge(r.days) }));
+    return { rooms, house: houseCal, body, ahead };
+  };
   E.paid = b => Math.round((b.payments || []).reduce((a, x) => a + (+x.amount || 0), 0) * 100) / 100;
 
   // ---------- discount codes ----------

@@ -318,7 +318,7 @@
       if (F.status === 'owing' && !(E.live(b) && due(b) > 0.009)) return false;
       if (F.status === 'enquiry' && b.status !== 'enquiry') return false;
       if (F.product && b.product !== F.product) return false;
-      if (F.source && b.source !== F.source) return false;
+      if (F.source && (F.source === 'sites' ? !b.channel : b.source !== F.source)) return false;
       if (F.q) { const s = [b.ref, A.cust(b), b.customer && b.customer.email, b.customer && b.customer.phone, b.notes].join(' ').toLowerCase(); if (!s.includes(F.q.toLowerCase())) return false; }
       return true;
     };
@@ -333,7 +333,7 @@
         ${sel('when', [['upcoming', 'Upcoming'], ['today', 'Today'], ['week', 'Next 7 days'], ['past', 'Past'], ['all', 'All dates']])}
         ${sel('status', [['', 'Any status'], ['pending', 'Awaiting payment'], ['owing', 'Money owed'], ['enquiry', 'Enquiries'], ['cancelled', 'Cancelled']])}
         ${sel('product', [['', 'All types'], ...Object.entries(cfg.products).map(([k, p]) => [k, p.name])])}
-        ${sel('source', [['', 'Any source'], ['web', 'Website'], ['phone', 'Phone'], ['email', 'Email'], ['walk-in', 'Walk-in'], ['admin', 'Admin']])}
+        ${sel('source', [['', 'Any source'], ['web', 'Website'], ['phone', 'Phone'], ['email', 'Email'], ['walk-in', 'Walk-in'], ['admin', 'Admin'], ['sites', 'Any booking site'], ['booking', 'Booking.com'], ['expedia', 'Expedia'], ['airbnb', 'Airbnb'], ['vrbo', 'Vrbo'], ['agoda', 'Agoda'], ['ctrip', 'Trip.com'], ['google', 'Google']])}
       </div>
       <div class="card flush"><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Date</th><th>Booking</th><th>Guest</th><th class="r">Guests</th><th class="r">Total</th><th class="r">To pay</th><th>Status</th></tr></thead><tbody>
       ${shown.map(b => `<tr class="click" data-go="${b.id}"><td class="tnum"><b>${fd(b.date)}</b><br><span class="small muted">${arriveTime(b)}${b.nights ? ' · ' + b.nights + 'n' : ''}</span></td><td>${A.prodDot(b.product)} ${esc(A.pname(b.product))}<br><span class="small muted">${b.ref}${b.source && b.source !== 'web' ? ' · ' + b.source : ''}</span></td><td>${b.customer && b.customer.email ? `<a class="guest-link" href="#/customer/${encodeURIComponent(b.customer.email.toLowerCase())}" title="See all their bookings">${esc(A.cust(b))}</a>` : `<b>${esc(A.cust(b))}</b>`}<br><span class="small muted">${b.guests > 1 ? 'with ' + esc(A.guestNames(b, { others: true }).join(', ')) : esc((b.customer || {}).email || '')}</span></td><td class="r">${b.guests}</td><td class="r tnum">${gbp((b.quote || {}).total)}</td><td class="r tnum">${E.live(b) && due(b) > 0.009 ? gbp(due(b)) : '—'}</td><td>${A.statusBadge(b)}</td></tr>`).join('') || '<tr><td colspan="7"><div class="empty"><b>No bookings match</b>Try other filters.</div></td></tr>'}
@@ -359,6 +359,7 @@
     const html = `<div class="vh"><div><div class="ref-line"><button type="button" class="ref-chip" data-copyref="${b.ref}" title="Copy the reference">${b.ref}</button><span class="eyebrow" style="margin:0">${esc(p.name)}${isPast ? ' · past visit' : ''}</span></div><h1>${custLink ? `<a href="${custLink}" class="h1-link" title="See all their bookings">${esc(A.cust(b)) || 'Booking'}</a>` : esc(A.cust(b)) || 'Booking'}</h1><p>${A.whenText(b)} · ${b.guests} guest${b.guests === 1 ? '' : 's'} &nbsp;${A.statusBadge(b)}${b.arrived ? ' <span class="badge ok">Arrived</span>' : ''}</p></div>
       <div class="acts">${b.status !== 'cancelled' ? `<a class="btn" href="#/edit/${b.id}">${A.ic.edit} Edit or move</a>${owe > 0.009 ? `<button class="btn pri" id="takePay">Take payment</button><button class="btn" id="payLink">${A.ic.mail} Send payment link</button>` : ''}${paid > 0 ? '<button class="btn" id="refund">Refund</button>' : ''}${isPast ? '' : '<button class="btn danger" id="cancelB">Cancel booking</button>'}` : `${isPast ? '' : '<button class="btn" id="reinstate">Reinstate</button>'}${paid > 0 ? '<button class="btn" id="refund">Refund</button>' : ''}`}
         <button class="btn" id="dupB">${A.ic.copy} Book again</button><button class="btn" onclick="print()">${A.ic.print}</button></div></div>
+      ${b.treatmentsPending && b.status !== 'cancelled' ? `<div class="note warn" style="margin-bottom:14px">${b.treatmentsPending === 'staff' ? 'The guest chose their treatments online but they didn’t fit: please arrange the times and let them know.' : `Booked on ${esc((b.channel || {}).name || 'a booking site')}: the guest hasn’t chosen their treatments yet. They were emailed a link to choose them.`}</div>` : ''}
       ${b.sample ? '<div class="note" style="margin-bottom:14px">Sample booking for the demo. Remove all sample data in Settings → Backup & data.</div>' : ''}
       ${b.status === 'pending' ? `<div class="note warn" style="margin-bottom:14px">Waiting for payment${b.payLink ? ` · link sent ${ft(b.payLink.sent)}` : ''}. The space is held.${b.payLink && b.payLink.expires ? ` The link expires ${fdy(b.payLink.expires)}.` : ''}</div>` : ''}
       ${b.status === 'enquiry' ? '<div class="note info" style="margin-bottom:14px">An enquiry: it doesn’t hold the space. Edit it and choose “Confirm” or send a payment link to book it.</div>' : ''}
@@ -376,7 +377,7 @@
             ${b.tags && b.tags.length ? `<dt>Tags</dt><dd>${b.tags.map(t => `<span class="badge">${esc(t)}</span>`).join(' ')}</dd>` : ''}
             ${b.notes ? `<dt>Guest notes</dt><dd>${esc(b.notes)}</dd>` : ''}
             ${b.internal ? `<dt>Staff notes</dt><dd>${esc(b.internal)}</dd>` : ''}
-            <dt>Source</dt><dd>${esc(b.source || 'admin')} · made ${ft(b.created)}</dd></dl></div>
+            <dt>Source</dt><dd>${b.channel ? `<b>${esc(b.channel.name)}</b> (through Beds24${b.channel.apiReference ? ', their ref ' + esc(b.channel.apiReference) : ''})${b.test || b.channel.test ? ' <span class="badge warn">Test</span>' : ''}` : esc({ web: 'Website', phone: 'Phone', email: 'Email', 'walk-in': 'Walk-in', admin: 'Admin' }[b.source] || b.source || 'Admin')} · made ${ft(b.created)}</dd></dl></div>
           <div class="card"><div class="card-h"><h3>Guests & treatments</h3>${A.consultURL(b) && E.addD(b.date, b.nights || 0) >= today() ? '<button class="btn sm ghost" id="cLink" title="Copy the guest’s online form link">Copy form link</button>' : ''}</div>
             ${(b.guestList || []).map((g, i) => { const its = (b.items || []).filter(x => x.guest === i).sort((a, c) => a.start.localeCompare(c.start));
               const onDay = b.status !== 'cancelled' && b.date <= today() && E.addD(b.date, b.nights || 0) >= today(), live = b.status !== 'cancelled' && E.addD(b.date, b.nights || 0) >= today();

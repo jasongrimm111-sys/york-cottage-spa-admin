@@ -1377,3 +1377,8 @@ button:has(> .cflag){position:relative;overflow:visible}
 .pw-bar{height:6px;border-radius:999px;background:var(--line);overflow:hidden;display:block}.pw-bar i{display:block;height:100%;width:0;background:var(--bad,#b4513c);transition:width .2s,background .2s}
 .pw-meter[data-score="2"] .pw-bar i{background:#c9952c}.pw-meter[data-score="3"] .pw-bar i,.pw-meter[data-score="4"] .pw-bar i{background:var(--ok,#4f7a5a)}
 .reset-code{font:700 26px/1.2 ui-monospace,Consolas,monospace;letter-spacing:.06em;text-align:center;background:#f6f1e9;border:1px dashed var(--line);border-radius:12px;padding:16px;margin:12px 0;user-select:all}
+
+/* Booking sites: what we send (2026-11-28) */
+.ch-grid td,.ch-grid th{white-space:nowrap;vertical-align:top}.ch-grid td b{display:block;font-size:13px}.ch-grid td span{display:block;font-size:12px;color:var(--muted)}.ch-grid td i{display:block;font-size:11px;font-style:normal;color:#9a6a1f}
+.ch-ok b{color:var(--ok,#4f7a5a)}.ch-no b{color:var(--muted)}.ch-no{background:#faf7f2}
+.ch-pre{max-height:360px;overflow:auto;background:#f6f1e9;border:1px solid var(--line);border-radius:10px;padding:12px;font:12px/1.45 ui-monospace,Consolas,monospace;white-space:pre}
