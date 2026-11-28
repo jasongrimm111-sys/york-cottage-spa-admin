@@ -30,8 +30,24 @@
 
   // a booking's total, worked out if it was saved without one (one missing total made the whole sum show £0)
   const qt = b => { const q = b.quote && b.quote.total != null ? b.quote : (() => { try { return E.quote(A.cfg(), b); } catch (e) { return null; } })(); return (q && +q.total) || 0; };
+  // the Grimmitt Games licence fee to pay, month by month (user 2026-11-28): booking money taken (payments less refunds) × the locked rate
+  const feeReport = () => {
+    const cfg = A.cfg(), DB = A.DB(), t = today(), pf = cfg.platform || {}, nm = esc(pf.name || 'Grimmitt Games');
+    const firstPay = DB.bookings.flatMap(b => (b.payments || []).map(p => String(p.at || '').slice(0, 7))).filter(Boolean).sort()[0] || t.slice(0, 7);
+    const months = []; for (let m = t.slice(0, 7); m >= firstPay && months.length < 36; m = E.addD(m + '-01', -1).slice(0, 7)) months.push(m);
+    const rows = months.map(m => { const last = E.addD(E.addD(m + '-01', 32).slice(0, 8) + '01', -1); return { m, ...E.platformFee(cfg, DB.bookings, m + '-01', last > t ? t : last), open: last >= t }; });
+    const yr = rows.filter(r => r.m.startsWith(t.slice(0, 4))), sum = k => yr.reduce((a, r) => a + r[k], 0);
+    const mname = m => new Date(m + '-01T12:00:00Z').toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+    const html = `<div class="vh"><div><div class="eyebrow"><a href="#/reports">Reports</a></div><h1>${nm} fee</h1><p>The licence fee for each month: ${(+pf.feePct || 0).toLocaleString('en-GB', { maximumFractionDigits: 2 })}% of the booking money taken (payments less refunds). ${nm} invoices at the start of each month for the previous month’s fee. The rate is set by ${nm}.</p></div>
+      <div class="acts"><button class="btn" id="feeCsv">${A.ic.download || ''} Export</button><a class="btn" href="#/settings/grimmitt">What’s included</a></div></div>
+      <div class="grid g4" style="margin-bottom:16px"><div class="kpi"><small>This month so far</small><b>${gbp(rows[0] ? rows[0].fee : 0, 2)}</b></div><div class="kpi"><small>Last month (to be invoiced)</small><b>${gbp(rows[1] ? rows[1].fee : 0, 2)}</b></div><div class="kpi"><small>${t.slice(0, 4)} so far</small><b>${gbp(sum('fee'), 2)}</b></div><div class="kpi"><small>Taken in ${t.slice(0, 4)}</small><b>${gbp(sum('taken'))}</b></div></div>
+      <div class="card flush"><table class="tbl"><thead><tr><th>Month</th><th class="num">Bookings paid</th><th class="num">Money taken</th><th class="num">Rate</th><th class="num">Fee to pay</th></tr></thead><tbody>
+      ${rows.map(r => `<tr><td>${mname(r.m)}${r.open ? ' <span class="small muted">(so far, invoiced next month)</span>' : ''}</td><td class="num">${r.bookings}</td><td class="num">${gbp(r.taken)}</td><td class="num">${r.pct}%</td><td class="num"><b>${gbp(r.fee, 2)}</b></td></tr>`).join('')}</tbody></table></div>`;
+    return { html, wire: el => { const x = $('#feeCsv', el); if (x) x.onclick = () => A.csv ? A.csv('grimmitt-games-fee.csv', [['Month', 'Bookings paid', 'Money taken', 'Rate %', 'Fee'], ...rows.map(r => [r.m, r.bookings, r.taken, r.pct, r.fee])]) : null; } };
+  };
   A.views.reports = (tab = 'overview') => {
     if (tab === 'food') return food();
+    if (tab === 'fee') return feeReport();
     const cfg = A.cfg(), DB = A.DB(), t = today(), F = A._rf = A._rf || { p: '30' };
     const [from, to] = range(F, t), dl = days(from, to);
     const inP = b => b.date >= from && b.date <= to;
@@ -91,7 +107,7 @@
       const rows = ms.map(mo => `<tr${mo === t.slice(0, 7) ? ' style="background:var(--cream)"' : ''}><td style="white-space:nowrap"><b>${nm(mo)}</b>${mo > t.slice(0, 7) ? ' <span class="small muted">ahead</span>' : ''}</td>${used.map(k => `<td class="r tnum">${val(mo, k) ? gbp(val(mo, k)) : '<span class="muted">—</span>'}</td>`).join('')}<td class="r tnum"><b>${gbp(val(mo))}</b></td><td class="r tnum">${gbp(took(mo))}</td><td class="r tnum">${vsold(mo) ? gbp(vsold(mo)) : '<span class="muted">—</span>'}</td></tr>`).join('');
       return `<div class="card" style="margin-top:14px"><div class="card-h"><h3>Income by month</h3><span class="small muted">Booked value by visit month · money taken by payment date</span></div><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Month</th>${used.map(k => `<th class="r">${esc(A.pname(k))}</th>`).join('')}<th class="r">Booked</th><th class="r">Taken</th><th class="r">Vouchers sold</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
     };
-    const html = `<div class="vh"><div><div class="eyebrow">Reports</div><h1>Reports</h1><p>How the spa is doing, using the measures spas and hotels compare themselves on.</p></div><div class="acts"><a class="btn" href="#/reports/food">Food orders</a></div></div>${sel}
+    const html = `<div class="vh"><div><div class="eyebrow">Reports</div><h1>Reports</h1><p>How the spa is doing, using the measures spas and hotels compare themselves on.</p></div><div class="acts"><a class="btn" href="#/reports/fee">Grimmitt Games fee</a><a class="btn" href="#/reports/food">Food orders</a></div></div>${sel}
       <div class="grid g4" style="margin-bottom:14px">${kpi('Booked value', gbp(total), delta(total, prevTotal))}${kpi('Bookings', live.length, `${guests} guests · ${gbp(live.length ? total / live.length : 0)} average`)}${kpi('Money taken', gbp(taken), `${gbp(refunds)} refunded`)}${kpi('Spend per guest', gbp(guests ? total / guests : 0), `${canc.length} cancelled (${pct(canc.length, all.length)}%)`)}</div>
       <div class="card"><div class="card-h"><h3>Booked value ${byWeek ? 'by week' : 'by day'}</h3></div>${stacked(bk, prods, v => gbp(v))}</div>
       <div class="grid g2" style="margin-top:14px">

@@ -194,8 +194,8 @@
   V.settings = (tab = 'business') => {
     const cfg = A.cfg(), S = St.S;
     // each tab follows the role: settings, users & roles, data
-    const TP = { business: 'settings', rules: 'settings', treathours: 'settings', breaks: 'settings', consult: 'settings', users: null, roles: 'users', connect: 'settings', data: 'data', log: 'settings' };
-    const allTabs = [['business', 'Business'], ['rules', 'Booking rules'], ['treathours', 'Treatment hours'], ['breaks', 'Breaks'], ['consult', 'Consultation forms'], ['users', A.can('users') ? 'Users' : 'My account'], ['roles', 'Roles'], ['connect', 'Website & payments'], ['data', 'Backup & data'], ['log', 'Activity log']].filter(([k]) => !TP[k] || A.can(TP[k]));
+    const TP = { business: 'settings', rules: 'settings', treathours: 'settings', breaks: 'settings', consult: 'settings', users: null, roles: 'users', connect: 'settings', data: 'data', log: 'settings', grimmitt: 'settings' };
+    const allTabs = [['business', 'Business'], ['rules', 'Booking rules'], ['treathours', 'Treatment hours'], ['breaks', 'Breaks'], ['consult', 'Consultation forms'], ['users', A.can('users') ? 'Users' : 'My account'], ['roles', 'Roles'], ['connect', 'Website & payments'], ['data', 'Backup & data'], ['log', 'Activity log'], ['grimmitt', 'Grimmitt Games']].filter(([k]) => !TP[k] || A.can(TP[k]));
     if (!allTabs.some(([k]) => k === tab)) tab = allTabs[0][0];
     const T = tabs('settings', allTabs, tab);
     let body = '', wire = () => {};
@@ -279,6 +279,20 @@
         $('#bkDl', el).onclick = () => A.download(`york-cottage-backup-${today()}.json`, A.DB()); $('#bkUp', el).onchange = async e => { const f = e.target.files[0]; if (!f) return; const d = JSON.parse(await f.text()); if (!d.cfg || !d.bookings) { A.toast('That isn’t a backup file'); return; } if (!(await A.confirm('Restore this backup?', `${d.bookings.length} bookings. Everything now in the portal is replaced.`, 'Restore'))) return; Object.assign(A.DB(), d); A.DB().bookings.forEach(b => St.touch('booking', b)); ['cfg', 'customers', 'vouchers', 'waitlist', 'outbox'].forEach(k => St.touch(k)); St.audit('Backup restored'); A.toast('Restored'); A.refresh(); }; }; }
     if (tab === 'roles') { const x = A.rolesSettings(); body = x.html; wire = x.wire; }
     if (tab === 'consult') { const x = A.consultSettings(); body = x.html; wire = x.wire; }
+    // Grimmitt Games: the licence, what's included and the fee, read-only for everyone (user 2026-11-28)
+    if (tab === 'grimmitt') { const pf = cfg.platform || {}, nm = esc(pf.name || 'Grimmitt Games'), t0 = today(), m0 = t0.slice(0, 8) + '01';
+      const now = E.platformFee(cfg, A.DB().bookings, m0, t0);
+      body = `<div class="card" style="max-width:820px"><div class="card-h"><h3>${nm} licence fee</h3><span class="pill-lock">${A.ic.lock || '🔒'} Locked</span></div>
+        <div class="gg-fee"><b>${(+pf.feePct || 0).toLocaleString('en-GB', { maximumFractionDigits: 2 })}%</b><span>of all booking money taken (payments less refunds)</span></div>
+        <p class="small">${nm} sends an invoice at the start of each month for the previous month’s fee.</p><p class="small muted">This rate is set by ${nm} and can’t be changed here, by anyone. To discuss it, contact ${nm}.</p>
+        <p class="small">This month so far: ${gbp(now.taken)} taken, so the fee is <b>${gbp(now.fee, 2)}</b>. <a href="#/reports/fee">See the monthly report</a></p></div>
+      <div class="card" style="max-width:820px"><div class="card-h"><h3>What’s included</h3></div>
+        <ul class="gg-list"><li><b>The website and admin portal</b>${nm} manages them, with updates and fixes.</li>
+        <li><b>Running costs</b>Hosting, the booking and payment connections and the background jobs are all covered.</li>
+        <li><b>Dedicated support</b>Up to ${+pf.supportHours || 10} hours a month of help and changes.</li></ul></div>
+      <div class="card" style="max-width:820px"><div class="card-h"><h3>Ownership and licence</h3></div>
+        <ul class="gg-list"><li><b>The code</b>${nm} owns the code and its copyright, and licenses York Cottage Spa to use it.</li>
+        <li><b>The branding</b>York Cottage Spa keeps all rights to its own branding: its name, logo, photos and wording.</li></ul></div>`; }
     if (tab === 'log') { const list = A.DB().audit.slice().reverse().slice(0, 3000); body = `<div class="card flush"><table class="tbl"><thead><tr><th>When</th><th>Who</th><th>What</th></tr></thead><tbody>${list.map(a => `<tr><td class="small">${ft(a.at)}</td><td>${esc(a.by)}</td><td>${esc(a.what)}</td></tr>`).join('')}</tbody></table></div>`; }
     // a list down the side instead of a row of tabs that scrolls sideways (user, 2026-11-26); on phones the list wraps
     const GROUPS = [['Your spa', ['business', 'rules', 'treathours', 'breaks', 'consult']], ['People', ['users', 'roles']], ['System', ['connect', 'data', 'log']]];

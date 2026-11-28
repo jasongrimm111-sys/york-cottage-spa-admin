@@ -90,6 +90,7 @@
     // settings added after a demo was saved
     db.cfg = deepFill(db.cfg, root.YC_DEFAULTS);
     E.migrate(db.cfg); db.tasks = db.tasks || { items: [], hidden: {} };
+    lockPlatform(db.cfg);
     // the demo's therapists have real-sounding names (user 2026-11-27)
     const DEMO_NAMES = { s1: 'Gemma Burke', s2: 'Georgie Parker' }; (db.cfg.staff || []).forEach(st => { if (DEMO_NAMES[st.id] && /^Therapist \d$/.test(st.name)) st.name = DEMO_NAMES[st.id]; });
     db.cfg.photos = db.cfg.photos || {}; if (!db.cfg.photos['staff:s1']) db.cfg.photos['staff:s1'] = 'img/demo-gemma.jpg';   // Gemma's profile picture (demo only)
@@ -150,6 +151,11 @@
     db.showcaseRef = show ? show.ref : '';
     return out.sort((a, b) => (a.at < b.at ? -1 : 1));
   }
+  // the Grimmitt Games fee can't be changed through the admin (user 2026-11-28): it's frozen as loaded, so no screen, restore or
+  // script in the browser can alter it. Grimmitt Games changes it in the data store directly.
+  function lockPlatform(cfg) { const p = Object.freeze({ ...(root.YC_DEFAULTS.platform || {}), ...(cfg.platform || {}) });
+    try { Object.defineProperty(cfg, 'platform', { get: () => p, set: () => {}, enumerable: true, configurable: false }); } catch (e) {} }
+  root.YCLockPlatform = lockPlatform;
   // add any settings missing from saved data (new features) without touching saved values
   function deepFill(o, d) {
     if (o == null) return JSON.parse(JSON.stringify(d));
@@ -164,7 +170,7 @@
     let cfg = await get('config.json');
     const firstRun = !cfg;
     cfg = deepFill(cfg || JSON.parse(JSON.stringify(root.YC_DEFAULTS)), root.YC_DEFAULTS);
-    if (E.migrate(cfg)) S.dirty.add('config.json');
+    if (E.migrate(cfg)) S.dirty.add('config.json'); lockPlatform(cfg);
     const files = (await gh.list(R, 'bookings')).filter(f => /\.json$/.test(f.name));
     const months = await Promise.all(files.map(f => get('bookings/' + f.name)));
     const bookings = months.flatMap(m => m || []);

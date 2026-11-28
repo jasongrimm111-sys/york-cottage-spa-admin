@@ -874,6 +874,10 @@
     if (pay.deposit < 100 && (!pay.balanceDays || between(t0, b.date) > pay.balanceDays)) { deposit = Math.round(total * pay.deposit) / 100; balanceDue = addD(b.date, -(pay.balanceDays || 0)); }
     return { lines, total, deposit, balance: Math.round((total - deposit) * 100) / 100, balanceDue, damage: pay.damage || 0 };
   };
+  // Grimmitt Games licence fee (2026-11-28): the rate is set by Grimmitt Games only (cfg.platform, locked in the admin)
+  E.platformFee = (cfg, bookings, from, to) => { const pct = +((cfg.platform || {}).feePct ?? 1) || 0; let taken = 0, n = 0, ids = new Set();
+    (bookings || []).forEach(b => (b.payments || []).forEach(p => { const d = String(p.at || '').slice(0, 10); if (d >= from && d <= to) { taken += +p.amount || 0; n++; ids.add(b.id); } }));
+    taken = Math.round(taken * 100) / 100; return { pct, taken, fee: Math.round(taken * pct) / 100, payments: n, bookings: ids.size }; };
   E.paid = b => Math.round((b.payments || []).reduce((a, x) => a + (+x.amount || 0), 0) * 100) / 100;
 
   // ---------- discount codes ----------
