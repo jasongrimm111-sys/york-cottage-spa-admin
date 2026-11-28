@@ -423,7 +423,10 @@
       const tp = $('#takePay', el); if (tp) tp.onclick = () => A.takePayment(b);
       const pl = $('#payLink', el); if (pl) pl.onclick = () => A.payLinkDialog(b);
       const rf = $('#refund', el); if (rf) rf.onclick = () => A.refundDialog(b);
-      const cb = $('#cancelB', el); if (cb) cb.onclick = () => A.cancelDialog(b);
+      // bookings from a booking site are cancelled or moved on that site (it handles the refund); ours follows when Beds24 tells us
+      const siteWarn = async what => !b.channel || await A.confirm(what + ' on ' + esc(b.channel.name) + ' too', `This booking was made on ${esc(b.channel.name)}. ${what === 'Cancel it' ? 'Cancelling' : 'Moving it'} here doesn’t change their reservation there, and ${esc(b.channel.name)} handles any refund. Please ${what === 'Cancel it' ? 'cancel' : 'change'} it in the ${esc(b.channel.name)} extranet (or Beds24) as well: it then updates here by itself.`, 'Carry on here');
+      const cb = $('#cancelB', el); if (cb) cb.onclick = async () => { if (await siteWarn('Cancel it')) A.cancelDialog(b); };
+      $$('a[href="#/edit/' + b.id + '"]', el).forEach(a => a.addEventListener('click', async e => { if (!b.channel) return; e.preventDefault(); if (await siteWarn('Move it')) location.hash = '#/edit/' + b.id; }));
       const rs = $('#resend', el); if (rs) rs.onclick = async () => { await A.sendEmail('confirm', b); save('Confirmation emailed'); A.toast('Confirmation queued'); };
       const ri = $('#reinstate', el); if (ri) ri.onclick = async () => {
         const chk = E.dateCheck(A.cfg(), E.index(A.cfg(), A.DB().bookings, b.id), { product: b.product, date: b.date, nights: b.nights, guests: b.guests, admin: true });
