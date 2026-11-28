@@ -13,7 +13,7 @@
   const uid = p => (p || '') + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], DAYS_L = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   // product colours: the validated categorical palette, in fixed order
-  const PCOL = { day: '#2a78d6', access: '#eb6834', private: '#1baf7a', break: '#eda100', group: '#e87ba4', house: '#008300', treat: '#6250d6' };
+  const PCOL = { day: '#2a78d6', access: '#eb6834', break: '#eda100', house: '#008300', treat: '#6250d6' };
   const PINK = { break: '#0b0b0b' };
   Object.assign(A, { $, $$, esc, gbp, fd, fdy, ft, dObj, today, uid, DAYS, DAYS_L, PCOL, PINK });
   A.DB = () => St.S.DB; A.cfg = () => St.S.DB.cfg;

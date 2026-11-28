@@ -34,13 +34,13 @@
     // the demo's day view: both therapists work today, so it's a full day (user 2026-11-28)
     if (!opts.cfg) (cfg.staff || []).forEach(st => { st.shifts = st.shifts || {}; if (!E.shiftsOf((st.pattern || {})[E.dow(today)]).length) st.shifts[today] = { start: '09:00', end: '18:00' }; });
     const ref = () => 'YC-' + Math.floor(rnd() * 36 ** 6).toString(36).toUpperCase().padStart(6, '0');
-    const mix = [['day', 34], ['access', 14], ['break', 12], ['break2', 8], ['treat', 12], ['private', 5], ['group', 3], ['house', 2]];
+    const mix = [['day', 38], ['access', 18], ['break', 20], ['treat', 12], ['house', 2]];
     const W = mix.reduce((a, x) => a + x[1], 0);
     const prodPick = () => { let r = rnd() * W; for (const [k, w] of mix) { if ((r -= w) < 0) return k; } return 'day'; };
     const days = opts.days || [-90, 60];
     // make sure every kind of booking shows up: private spa days, group breaks and whole-house weekends on a rhythm
     const forced = off => { const d = E.addD(today, off), w = E.dow(d), out = [];
-      if (off % 9 === 0) out.push('private'); if (w >= 0 && w <= 3 && off % 5 === 0) out.push('group'); if (w === 5 && Math.abs(off) % 3 === 1 && (off > 0 || off < -3)) out.push('house');   // never over today: the demo's day view should be busy (user 2026-11-28)
+      if (w >= 0 && w <= 3 && off % 5 === 0) out.push('break'); if (w === 5 && Math.abs(off) % 3 === 1 && (off > 0 || off < -3)) out.push('house');   // never over today: the demo's day view should be busy (user 2026-11-28)
       if (off % 4 === 0) out.push('treat'); if (w >= 0 && w <= 3 && off % 3 === 0) out.push('break'); return out; };
     let n = 0; const ix = E.index(cfg, []);
     for (let off = days[0]; off <= days[1]; off++) {
