@@ -8,7 +8,7 @@
   const { $, $$, esc, gbp, fd, ft, today } = A;
   const SITES = [['booking', 'Booking.com'], ['expedia', 'Expedia'], ['airbnb', 'Airbnb'], ['vrbo', 'Vrbo'], ['agoda', 'Agoda'], ['ctrip', 'Trip.com'], ['google', 'Google']];
   const TEST = 'channels/test-bookings.json';
-  const C = () => { const c = A.cfg(); c.channels = c.channels || {}; return c.channels.beds24 = c.channels.beds24 || { on: false, test: true, rooms: {}, markupPct: 0, paidBy: 'site', daysAhead: 365 }; };
+  const C = () => { const c = A.cfg(); c.channels = c.channels || {}; return c.channels.beds24 = c.channels.beds24 || { on: false, test: true, rooms: {}, markupPct: 15, paidBy: 'site', daysAhead: 365 }; };
   const live = () => St.S.mode === 'live' && St.S.gh;
   const getFile = async (p, d) => { if (!live()) return { data: d, sha: null }; const r = await St.S.gh.get(St.CONF.dataRepo, p).catch(() => null); return r ? { data: r.data, sha: r.sha } : { data: d, sha: null }; };
   const putFile = async (p, data, sha, msg) => St.S.gh.put(St.CONF.dataRepo, p, data, sha, msg);
