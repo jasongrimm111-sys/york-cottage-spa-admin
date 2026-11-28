@@ -292,6 +292,8 @@
         <ul class="gg-list"><li><b>The website and admin portal</b>${nm} manages them, with updates and fixes.</li>
         <li><b>Running costs</b>Hosting, the booking and payment connections and the background jobs are all covered.</li>
         <li><b>Dedicated support</b>Up to ${+pf.supportHours || 10} hours a month of help and changes.</li></ul></div>
+      <div class="card" style="max-width:820px"><div class="card-h"><h3>Contact ${nm}</h3></div>
+        <ul class="gg-list">${pf.email ? `<li><b>Email</b><a href="mailto:${esc(pf.email)}">${esc(pf.email)}</a></li>` : ''}${pf.phone ? `<li><b>Phone</b><a href="tel:${esc(String(pf.phone).replace(/\s/g, ''))}">${esc(pf.phone)}</a></li>` : ''}${pf.website ? `<li><b>Website</b><a href="${esc(pf.website)}" target="_blank" rel="noopener">${esc(pf.website.replace(/^https?:\/\//, ''))}</a></li>` : ''}<li><b>Support</b>For help, changes or anything about the website or admin portal, get in touch by email.</li></ul></div>
       <div class="card" style="max-width:820px"><div class="card-h"><h3>Ownership and licence</h3></div>
         <ul class="gg-list"><li><b>The code</b>${nm} owns the code and its copyright, and licenses York Cottage Spa to use it.</li>
         <li><b>The branding</b>York Cottage Spa keeps all rights to its own branding: its name, logo, photos and wording.</li></ul></div>`; }
