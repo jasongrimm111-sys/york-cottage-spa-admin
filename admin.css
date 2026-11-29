@@ -1435,3 +1435,7 @@ button:has(> .cflag){position:relative;overflow:visible}
 .top .search{flex:1 1 0;min-width:140px}.top>*{flex-shrink:0}.top>.search{flex-shrink:1}
 .sp-closed{display:flex;gap:14px;align-items:center;flex-wrap:wrap}.sp-closed>svg{width:20px;height:20px;opacity:.55}.sp-closed>div{flex:1;min-width:180px}.sp-closed p{margin:2px 0 0}
 @media (max-width:1200px) and (min-width:861px){.me-btn b{display:none}.top .search{min-width:110px}}
+
+/* damage hold (2026-11-29) */
+.hold-box{display:grid;gap:6px}.hold-h{display:flex;justify-content:space-between;align-items:center;gap:8px}.hold-box p{margin:0}.hold-acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.hold-pill{font-size:11.5px;font-weight:600;padding:2px 9px;border-radius:99px;background:#ecebe4;color:var(--muted)}.hold-pill.ok{background:#e3efe7;color:#2f7a4f}.hold-pill.warn{background:#fbf0dc;color:#8a5a12}.hold-pill.bad{background:#fbe9e6;color:#b4513c}

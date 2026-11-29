@@ -29,6 +29,7 @@
     const vals = { first: (b.customer || {}).first || '', name: A.cust(b), ref: b.ref, product: A.pname(b.product), when: A.whenText(b), details: A.details(b), total: gbp(q.total), paid: gbp(paid),
       due: gbp(extra.amount != null ? extra.amount : due(b), 2), balanceLine: q.balance && paid < q.total ? `\nStill to pay: ${gbp(q.total - paid)} by ${fdy(q.balanceDue)}` : '', payLink: extra.link || A.payURL(b, extra.amount != null ? extra.amount : due(b)),
       dueDate: q.balanceDue ? fdy(q.balanceDue) : '', reviewLink: cfg.business.googleReviewUrl || cfg.business.website, consultLink: A.consultURL ? (A.consultURL(b) || cfg.business.consultUrl || '(please fill it in when you arrive)') : cfg.business.consultUrl || '', refundLine: extra.refund ? `\nRefunded: ${gbp(extra.refund)} to your original payment method`: '', ...extra };
+    if (A.holdURL && b.nights) { const pd = (cfg.products[b.product] || {}).pay || {}; vals.holdLink = A.holdURL(b); vals.holdAmount = gbp(+pd.damage || 0); vals.holdDate = fdy(A.holdDate(b)); vals.releaseDate = fdy(A.holdReleaseDate(b)); }
     vals.reasonLine = extra.reason ? `\nReason: ${extra.reason}` : ''; vals.message = extra.message || '';
     vals.manageLink = A.manageURL(b) || `(call us on ${cfg.business.phone || ''})`; vals.findUs = E.findUs(cfg); vals.address = cfg.business.address || ''; vals.phone = cfg.business.phone || ''; vals.site = A.siteURL();
     const fill = s => s.replace(/\{(\w+)\}/g, (m, k) => vals[k] != null ? vals[k] : m);
@@ -81,7 +82,7 @@
     const sms = A.sendSms(key, b, extra);
     if (!A.wants(b, 'email')) { if (sms) { (b.emails = b.emails || []).push({ at: sms.at, template: key, subject: 'Text message', outbox: sms.id }); A.toast('Text message queued'); } return sms; }
     const m = A.renderEmail(key, b, extra); if (!m || !m.to) { A.toast(sms ? 'Text message queued (no email address)' : 'No email address on this booking'); return sms; }
-    const job = St.queue({ type: key === 'pay' || key === 'balance' ? 'paylink' : 'email', template: key, bookingId: b.id, ref: b.ref, amount: extra.amount, ...m });
+    const job = St.queue({ type: key === 'pay' || key === 'balance' ? 'paylink' : key === 'hold' ? 'holdlink' : 'email', template: key, bookingId: b.id, ref: b.ref, amount: extra.amount, ...m });
     (b.emails = b.emails || []).push({ at: job.at, template: key, subject: m.subject, outbox: job.id });
     if (show && St.S.mode === 'demo') await A.modal({ title: 'Email preview', size: 'wide', ok: 'Done', cancel: '', body: `<div class="note info">Demo: in the live portal this is sent by email${key === 'pay' || key === 'balance' ? ', with a real Stripe payment link once Stripe is connected' : ''}.</div><div class="kv"><dt>To</dt><dd>${esc(m.to)}</dd><dt>Subject</dt><dd><b>${esc(m.subject)}</b></dd></div><pre style="white-space:pre-wrap;font-family:inherit;background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px">${esc(m.body)}</pre>` });
     return job;
@@ -406,7 +407,7 @@
             ${other.length ? `<a class="btn sm" style="margin-top:10px" href="${custLink}">See their ${other.length} other booking${other.length > 1 ? 's' : ''}</a>` : '<p class="small muted" style="margin-top:8px">First booking with us</p>'}</div>
           ${b.status !== 'cancelled' ? `<div class="card"><div class="fld"><span>Arrival</span><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${A.arrivalCell(b)}</div></div>
             ${b.date <= today() && !b.arrived ? `<label class="sw" style="margin-top:10px"><input type="checkbox" id="noShowT" ${b.noShow ? 'checked' : ''}> Didn’t turn up (no-show)</label><p class="small muted" style="margin-top:4px">Keeps the payment under the terms and shows in the reports.</p>` : ''}
-            ${q.damage ? `<div class="hr"></div><div class="fld"><span>£${q.damage} damage deposit</span><select class="inp" id="dmgS"><option value="">Not taken yet</option><option value="held" ${(b.damage || {}).status === 'held' ? 'selected' : ''}>Pre-authorised on their card</option><option value="released" ${(b.damage || {}).status === 'released' ? 'selected' : ''}>Released after check-out</option><option value="charged" ${(b.damage || {}).status === 'charged' ? 'selected' : ''}>Charged (damage)</option></select><small>Release within 48 hours of check-out.</small></div>` : ''}</div>` : ''}
+            ${q.damage && b.nights && A.holdBox ? A.holdBox(b) : ''}</div>` : ''}
         </div>
       </div>`;
     return { html, wire: el => { A.wireMail(el);
@@ -420,6 +421,7 @@
       $$('[data-addt]', el).forEach(x => x.onclick = () => A.addTreatmentNow(b, +x.dataset.addt));
       $$('[data-mv]', el).forEach(x => x.onclick = () => A.moveItem(b, x.dataset.mv));
       const ns = $('#noShowT', el); if (ns) ns.onchange = () => { if (A.setGuestShow) (b.guestList || []).forEach((x, g) => A.setGuestShow(b, g, ns.checked ? 'no' : null)); b.noShow = ns.checked; save(ns.checked ? 'Marked as a no-show' : 'No-show removed'); };
+      if (A.wireHold) A.wireHold(b, el, save);
       const dm = $('#dmgS', el); if (dm) dm.onchange = () => { b.damage = { status: dm.value, at: new Date().toISOString() }; save('Damage deposit: ' + (dm.selectedOptions[0].textContent)); };
       const tp = $('#takePay', el); if (tp) tp.onclick = () => A.takePayment(b);
       const pl = $('#payLink', el); if (pl) pl.onclick = () => A.payLinkDialog(b);

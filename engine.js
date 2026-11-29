@@ -983,7 +983,8 @@
     const body = rooms.concat(houseCal ? [houseCal] : []).map(r => ({ roomId: r.roomId, calendar: merge(r.days) }));
     return { rooms, house: houseCal, body, ahead };
   };
-  E.paid = b => Math.round((b.payments || []).reduce((a, x) => a + (+x.amount || 0), 0) * 100) / 100;
+  // damage-hold charges are extra to the stay, so they never count towards paying for the booking (user 2026-11-29)
+E.paid = b => Math.round((b.payments || []).filter(x => x.kind !== 'damage').reduce((a, x) => a + (+x.amount || 0), 0) * 100) / 100;
 
   // ---------- discount codes ----------
   // promo: { code, label, type:'pct'|'amt', value, on:'base'|'all'|'treat', from, to (when the code can be used),

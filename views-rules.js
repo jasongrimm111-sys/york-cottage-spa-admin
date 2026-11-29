@@ -61,6 +61,15 @@
 
     // ---- treatments and extras ----
     const sell = cfg.treatments.filter(t => t.active !== false && t.sell !== false && !/^inc/.test(t.id));
+    { const hp = Object.values(cfg.products).filter(p => p.active !== false && p.pay && +p.pay.damage > 0);
+      if (hp.length) out.push(card('hold', 'Damage hold', 'A hold on a card for stays that need one. Nothing is taken unless there’s damage.', hp.flatMap(p => { const y = p.pay, auto = y.holdAuto !== false;
+        return [`<b>${esc(p.name)}:</b> ${gbp(+y.damage)} held on a card the guest adds through a link that staff send. It’s never taken from the card they paid with, however they booked (website, Airbnb, Booking.com or any other site).`,
+          `The to-do list says to send the link <b>${y.holdSendDays ?? 14} days</b> before arrival, and warns if the guest hasn’t added a card as arrival gets close.`,
+          `The hold is placed automatically <b>${y.holdDays ?? 2} days</b> before arrival (a hold lasts about 7 days, so it is renewed if needed). If the card is declined, the to-do list asks staff to send a new link.`,
+          `From the day the stay ends, the to-do list asks staff to release the hold, or take what’s needed for damage with a reason. The guest is emailed the amount and the reason, and the rest is released.`,
+          auto ? `If nobody acts, it is released automatically <b>${y.releaseHours ?? 48} hours</b> after departure.` : 'It is never released automatically: staff always release it or take for damage.',
+          'Damage charges are separate from paying for the stay, so they never change what the guest still owes.']; }), '#/products'));
+    }
     out.push(`<section class="card rl-card" id="rl-treat"><div class="card-h"><h3>Treatments and extras</h3>${link('#/treatments')}</div>
       <ul class="rl-list">
         <li>Each guest can add up to <b>${r.maxExtras || 3} extra treatments</b> online.</li>

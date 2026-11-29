@@ -30,8 +30,10 @@
       .forEach(v => add({ key: 'v:' + v.id + ':' + v.expires, group: 'Gift vouchers', level: 'info', title: `Voucher ${v.code} expires ${fd(v.expires)}`, sub: `${gbp(v.balance)} left · bought by ${v.buyer || ''}`, href: '#/vouchers' }));
     live.filter(b => b.date < t && b.date >= E.addD(t, -7) && !b.arrived && !b.noShow && !b.nights)
       .forEach(b => add({ key: 'arr:' + b.id, group: 'Arrivals to record', level: 'info', title: `Did ${A.cust(b)} come?`, sub: `${A.pname(b.product)} ${fd(b.date)} · mark arrived or no-show`, href: '#/booking/' + b.id, booking: b, act: 'arrived' }));
-    live.filter(b => b.nights && (b.damage || {}).status === 'held' && E.addD(b.date, b.nights) < E.addD(t, -1))
-      .forEach(b => add({ key: 'dmg:' + b.id, group: 'Payments', level: 'warn', title: `Release ${A.cust(b)}’s damage deposit`, sub: `Checked out ${fd(E.addD(b.date, b.nights))} · release within 48 hours`, href: '#/booking/' + b.id, booking: b }));
+    if (A.holdIssue) live.forEach(b => { const i = A.holdIssue(b, t); if (!i) return;
+      add({ key: 'hold:' + i + ':' + b.id, group: 'Payments', level: i === 'send' || i === 'settle' ? 'info' : 'warn', href: '#/booking/' + b.id, booking: b,
+        title: i === 'settle' ? `${A.cust(b)}’s damage hold: take or release` : i === 'failed' ? `${A.cust(b)}’s damage hold didn’t go through` : i === 'waiting' ? `${A.cust(b)} hasn’t added a card for the damage hold` : `Send ${A.cust(b)} the damage hold link`,
+        sub: i === 'settle' ? `Checked out ${fd(E.addD(b.date, b.nights))} · it releases automatically ${fd(A.holdReleaseDate(b))}` : i === 'waiting' ? `Link sent ${b.hold && b.hold.linkSent ? fd(b.hold.linkSent.slice(0, 10)) : ''} · arriving ${fd(b.date)} · chase them or send it again` : i === 'failed' ? `Arriving ${fd(b.date)} · send them a new card link` : `Arriving ${fd(b.date)} · whole-house stay` }); });
     return out;
   };
   A.todoCount = () => A.todoItems().length + tasks().items.filter(x => !x.done).length;

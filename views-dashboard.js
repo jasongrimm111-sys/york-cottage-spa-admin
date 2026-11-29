@@ -41,6 +41,8 @@
       [sickToday.length, 'person is', 'people are', 'off sick today', '#/requests', 'staff'],
       [reqs.length - sick.length, 'staff request', 'staff requests', 'to approve (time off and changes)', '#/requests', 'rota'],
       [consults, 'consultation form', 'consultation forms', 'still to do today', '#/consults', 'log'],
+      [live.filter(b => A.holdIssue && A.holdIssue(b, t) === 'send').length, 'whole-house stay needs', 'whole-house stays need', 'the damage hold link sending', '#/todo', 'price'],
+      [live.filter(b => A.holdIssue && ['waiting', 'failed'].includes(A.holdIssue(b, t))).length, 'whole-house guest hasn’t', 'whole-house guests haven’t', 'added a card for the damage hold yet', '#/todo', 'price'],
       [wait, 'guest is', 'guests are', 'on the waitlist', '#/waitlist', 'wait'],
       [todo, 'item', 'items', 'on the to-do list', '#/todo', 'list']].filter(a => a[0] > 0);
 
