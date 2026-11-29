@@ -1439,3 +1439,9 @@ button:has(> .cflag){position:relative;overflow:visible}
 /* damage hold (2026-11-29) */
 .hold-box{display:grid;gap:6px}.hold-h{display:flex;justify-content:space-between;align-items:center;gap:8px}.hold-box p{margin:0}.hold-acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
 .hold-pill{font-size:11.5px;font-weight:600;padding:2px 9px;border-radius:99px;background:#ecebe4;color:var(--muted)}.hold-pill.ok{background:#e3efe7;color:#2f7a4f}.hold-pill.warn{background:#fbf0dc;color:#8a5a12}.hold-pill.bad{background:#fbe9e6;color:#b4513c}
+/* search (2026-11-29): a longer box, results wider than the box, and status badges their normal size */
+.top .search{flex:1 1 420px;min-width:180px;max-width:600px}
+.search-res{right:auto;width:max(100%,540px);max-width:calc(100vw - 24px)}
+.search-res a{align-items:center;gap:14px}.search-res a>span:first-child{min-width:0}
+.search-res .badge{flex:none;align-self:center;white-space:nowrap;height:auto;line-height:1.4}
+@media (max-width:860px){.search-res{position:fixed;left:12px;right:12px;width:auto;max-width:none;top:64px}}
