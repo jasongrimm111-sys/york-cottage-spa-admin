@@ -25,13 +25,12 @@
         <div class="row r3">${A.f.sel('on', 'Booking sites', c.on ? '1' : '', [['', 'Off'], ['1', 'On']])}${A.f.sel('test', 'Mode', c.test ? '1' : '', [['1', 'Test (no Beds24 needed)'], ['', 'Live with Beds24']])}${A.f.text('propertyId', 'Beds24 property ID', c.propertyId || '')}</div>
         <p class="small muted" style="margin-top:8px">Test mode uses the bookings from the Test bookings tab instead of Beds24, and shows what would be sent. Live mode needs the Beds24 key set up once (see the steps below).</p>
         <div id="chStat" class="note" style="margin-top:12px">Checking the last sync…</div></div>
-      <div class="card" style="max-width:900px"><div class="card-h"><h3>Room types on Beds24</h3></div><p class="small muted" style="margin-bottom:10px">The sites show room types, not single bedrooms: for example “King room, en-suite” with 5 available. The main house and the Annex are also sold whole (all their bedrooms together), only when every bedroom in them is free. Make one room on Beds24 for each type below, with its quantity set to the number in the Quantity column, and type its Beds24 room ID here (Beds24 → Settings → Properties → Rooms). A booking for a type is given a free bedroom of that type. Each is sold as the Spa Break for 2 sharing.</p>
-        <table class="tbl"><thead><tr><th>Room type (as the sites show it)</th><th>Quantity</th><th>Beds24 room ID</th></tr></thead><tbody>
-        ${types.map(t => `<tr><td><input class="inp" data-tname="${esc(t.id)}" value="${esc(t.name)}"></td><td>${t.block ? '1 <span class="small muted">(all ' + t.rooms.length + ' bedrooms together)</span>' : t.rooms.length + ` <span class="small muted">(${t.rooms.map(r => esc((rooms.find(x => x.id === r) || {}).name || r)).join(', ')})</span>`}</td><td><input class="inp" data-tid="${esc(t.id)}" value="${esc(t.roomId || '')}" inputmode="numeric" style="max-width:160px"></td></tr>`).join('')}
-        <tr><td><b>Whole House & Spa</b> <span class="small muted">all rooms and the spa</span></td><td>1</td><td><input class="inp" id="chHouse" value="${esc(c.houseRoomId || '')}" inputmode="numeric" style="max-width:160px"></td></tr></tbody></table>
-        <details style="margin-top:12px"><summary class="small"><b>Change which bedrooms are in each type</b></summary>
-        <table class="tbl" style="margin-top:8px"><tbody>${rooms.map(r => `<tr><td><b>${esc(r.name)}</b> <span class="small muted">${esc(r.bed || '')}${r.ensuite ? ', en-suite' : ''}${r.building ? ' · ' + esc(r.building) : ''}</span></td><td><select class="inp" data-rtype="${esc(r.id)}">${types.filter(t => !t.block).map(t => `<option value="${esc(t.id)}" ${t.rooms.includes(r.id) ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}<option value="__new">A new type of its own</option></select></td></tr>`).join('')}</tbody></table>
-        <p class="small muted" style="margin-top:6px">Save, then rename any new type above.</p></details></div>
+      <div class="card" style="max-width:900px"><div class="card-h"><h3>Room types on Beds24</h3></div><p class="small muted" style="margin-bottom:10px">The sites show room types, not single bedrooms: for example “King room, en-suite” with 5 available. The main house and the Annex are also sold whole (all their bedrooms together), only when every bedroom in them is free. Make one room on Beds24 for each type below, with its quantity set to the number in the Quantity column, and type its Beds24 room ID here (Beds24 → Settings → Properties → Rooms). A booking for a type is given a free bedroom of that type. Add your own types with <b>+ Add a room type</b>. Each is sold as the Spa Break for 2 sharing.</p>
+        <table class="tbl"><thead><tr><th>Room type (as the sites show it)</th><th>Quantity</th><th>Beds24 room ID</th><th></th></tr></thead><tbody>
+        ${types.map(t => `<tr><td><b>${esc(t.name)}</b><div class="small muted">${t.rooms.map(r => esc((rooms.find(x => x.id === r) || {}).name || r)).join(', ')}</div></td><td>${t.block ? '1 <span class="small muted">(all ' + t.rooms.length + ' bedrooms together)</span>' : t.rooms.length + ' <span class="small muted">(separate rooms)</span>'}</td><td><input class="inp" data-tid="${esc(t.id)}" value="${esc(t.roomId || '')}" inputmode="numeric" style="max-width:160px"></td><td class="r" style="white-space:nowrap"><button class="btn sm ghost" data-tedit="${esc(t.id)}">Edit</button> <button class="btn sm ghost" data-tdel="${esc(t.id)}">Remove</button></td></tr>`).join('')}
+        <tr><td><b>Whole House & Spa</b> <span class="small muted">all rooms and the spa</span></td><td>1</td><td><input class="inp" id="chHouse" value="${esc(c.houseRoomId || '')}" inputmode="numeric" style="max-width:160px"></td><td></td></tr></tbody></table>
+        <button class="btn sm" id="tAdd" style="margin-top:10px">+ Add a room type</button>
+        ${(() => { const sold = new Set(types.filter(t => !t.block).flatMap(t => t.rooms)), left = rooms.filter(r => !sold.has(r.id)); return left.length ? `<p class="small muted" style="margin-top:8px">Not sold as single rooms: ${left.map(r => esc(r.name)).join(', ')}.</p>` : ''; })()}</div>
       <div class="card" style="max-width:900px"><div class="card-h"><h3>Prices and money</h3></div>
         <div class="row r3">${A.f.sel('paidBy', 'Who takes the payment', c.paidBy || 'site', [['site', 'The site (e.g. Booking.com Payments)'], ['us', 'Us, at the spa or by link']])}${A.f.num('daysAhead', 'Sell how far ahead (days)', c.daysAhead || 365)}</div>
         <p class="small muted" style="margin-top:8px">Prices are set in the <a href="#/channels/prices">Prices tab</a>, for each room type and the whole house. They go out as price 1 for one night, price 2 for two nights, and so on up to 5 (set Beds24 to use price N for N-night stays). Rooms are only sold on nights a spa break runs (Sunday to Thursday).</p></div>
@@ -39,11 +38,36 @@
         <ol class="steps-list"><li>Open a Beds24 account, add York Cottage as a property and a room for each bedroom (quantity 1) plus one for the whole house.</li><li>Connect Booking.com and the other sites to Beds24 from each site’s own extranet.</li><li>In Beds24, Settings → Apps &amp; Integrations → API, make an invite code with the scopes bookings, bookings-personal, inventory and properties.</li><li>Give the invite code to Grimmitt Games, who turn it into the key the sync uses (it’s stored as a secret, never in these settings).</li><li>Fill in the property and room IDs above, choose Live, and switch on.</li></ol></div>`;
     return { html, wire: el => {
       $('#chSave', el).onclick = () => { const x = A.read(el); c.on = x.on === '1'; c.test = x.test === '1'; c.propertyId = String(x.propertyId || '').trim(); delete c.markupPct; c.paidBy = x.paidBy; c.daysAhead = Math.max(30, Math.min(540, +x.daysAhead || 365));
-        const ts = types.map(t => ({ id: t.id, name: ($('[data-tname="' + t.id + '"]', el).value.trim() || t.name), roomId: $('[data-tid="' + t.id + '"]', el).value.trim(), rooms: t.block ? t.rooms.slice() : [], ...(t.block ? { block: true } : {}) }));
-        $$('[data-rtype]', el).forEach((s, i) => { const r = rooms.find(x => x.id === s.dataset.rtype); let t = ts.find(x => x.id === s.value);
-          if (!t) { t = { id: 't' + Date.now().toString(36) + i, name: (r.bed || 'Double') + ' room', roomId: '', rooms: [] }; ts.push(t); } t.rooms.push(r.id); });
-        c.types = ts.filter(t => t.rooms.length); delete c.rooms; c.houseRoomId = $('#chHouse', el).value.trim();
+        // keep the room type list (with the Beds24 IDs typed above)
+        c.types = types.map(t => ({ ...t, roomId: $('[data-tid="' + t.id + '"]', el).value.trim() })); c.typesV = 2; delete c.rooms; c.houseRoomId = $('#chHouse', el).value.trim();
         A.change('cfg', null, 'Booking sites settings saved'); A.toast('Saved'); };
+      // add / edit / remove room types (saved straight away, keeping any IDs typed above)
+      const keepIds = () => types.map(t => ({ ...t, roomId: ($('[data-tid="' + t.id + '"]', el) || {}).value?.trim() ?? t.roomId }));
+      const saveTypes = (list, msg) => { c.types = list; c.typesV = 2; A.change('cfg', null, msg); A.toast(msg); A.refresh(); };
+      const editType = async t0 => {
+        const r = await A.modal({ title: t0 ? 'Edit ' + esc(t0.name) : 'Add a room type', body: `
+          ${A.f.text('name', 'Name the sites show', t0 ? t0.name : '', { hint: 'e.g. King room, en-suite · Garden suite · The Annex (3 bedrooms)' })}
+          ${A.f.sel('sold', 'Sold as', t0 && t0.block ? 'whole' : 'separate', [['separate', 'Separate rooms: guests book one or more, the sites show how many are free'], ['whole', 'All together: one booking takes every bedroom, only when they are all free']])}
+          <div class="fld"><span>Bedrooms</span><div class="chips">${rooms.map(r => `<label class="chk"><input type="checkbox" data-tb="${esc(r.id)}" ${t0 && t0.rooms.includes(r.id) ? 'checked' : ''}> <span>${esc(r.name)} <small class="muted">${esc(r.bed || '')}${r.ensuite ? ', en-suite' : ''}</small></span></label>`).join(' ')}</div></div>`,
+          onOk: m => { const v = A.read(m), name = String(v.name || '').trim(), picked = $$('[data-tb]', m).filter(i => i.checked).map(i => i.dataset.tb);
+            if (!name) throw new Error('Give it a name');
+            if (!picked.length) throw new Error('Choose at least one bedroom');
+            if (v.sold === 'whole' && picked.length < 2) throw new Error('“All together” needs 2 or more bedrooms');
+            if (types.some(t => t !== t0 && t.name.toLowerCase() === name.toLowerCase())) throw new Error('There is already a room type with that name');
+            // a bedroom sold separately can only be in one separate type, or it would be offered twice
+            if (v.sold === 'separate') { const clash = picked.map(id => [id, types.find(t => t !== t0 && !t.block && t.rooms.includes(id))]).find(x => x[1]);
+              if (clash) throw new Error(`${(rooms.find(r => r.id === clash[0]) || {}).name} is already sold as “${clash[1].name}”. Remove it there first.`); }
+            return { name, rooms: picked, block: v.sold === 'whole' }; } });
+        if (!r) return;
+        const list = keepIds();
+        if (t0) { const t = list.find(x => x.id === t0.id); t.name = r.name; t.rooms = r.rooms; if (r.block) t.block = true; else delete t.block; }
+        else list.push({ id: 't' + Date.now().toString(36), name: r.name, rooms: r.rooms, roomId: '', ...(r.block ? { block: true } : {}) });
+        saveTypes(list, t0 ? 'Room type changed' : 'Room type added: add it on Beds24 too, then type its ID here'); };
+      $('#tAdd', el).onclick = () => editType(null);
+      $$('[data-tedit]', el).forEach(b => b.onclick = () => editType(types.find(t => t.id === b.dataset.tedit)));
+      $$('[data-tdel]', el).forEach(b => b.onclick = async () => { const t = types.find(x => x.id === b.dataset.tdel);
+        if (!(await A.confirm('Remove ' + esc(t.name) + '?', 'The booking sites stop selling it at the next sync. Remove it on Beds24 too. Its prices are removed as well.', 'Remove'))) return;
+        if (c.prices) delete c.prices[t.id]; saveTypes(keepIds().filter(x => x.id !== t.id), 'Room type removed'); });
       (async () => { const st = $('#chStat', el); if (!live()) { st.textContent = 'The sync runs in the live portal.'; return; }
         const s = ((await getFile('jobs-state.json', {})).data || {}).channels || {};
         st.innerHTML = !c.on ? 'Switched off.' : `Last bookings check: <b>${s.lastPull ? ft(s.lastPull) : 'not yet'}</b>${s.pullError ? ` · <span class="bad">${esc(s.pullError)}</span>` : ''}<br>Last update sent: <b>${s.lastPush ? ft(s.lastPush) : 'not yet'}</b>${s.pushError ? ` · <span class="bad">${esc(s.pushError)}</span>` : ''}<br><span class="small muted">Runs every hour, and straight away after a booking changes or a test booking.</span>`; })();

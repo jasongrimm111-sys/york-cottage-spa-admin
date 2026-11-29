@@ -916,6 +916,7 @@
   // en-suite and building until they're set
   E.channelTypes = (cfg, C) => { const act = (cfg.rooms || []).filter(r => r.active !== false), ids = new Set(act.map(r => r.id));
     const saved = C && Array.isArray(C.types) ? C.types.map(t => ({ ...t, rooms: (t.rooms || []).filter(r => ids.has(r)) })).filter(t => t.rooms.length) : [];
+    if (C && C.typesV === 2) return saved;
     const blocks = saved.some(t => t.block) ? saved.filter(t => t.block) : (() => { const bl = {}; act.forEach(r => (bl[r.building || 'The main house'] = bl[r.building || 'The main house'] || []).push(r));
       return Object.entries(bl).filter(([, rs]) => rs.length > 1).map(([n, rs]) => ({ id: 'b-' + n.toLowerCase().replace(/[^a-z0-9]+/g, '-'), name: `${n} (${rs.length} bedrooms)`, rooms: rs.map(r => r.id), roomId: '', block: true })); })();
     if (saved.some(t => !t.block)) return saved.filter(t => !t.block).concat(blocks);
