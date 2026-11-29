@@ -81,7 +81,7 @@
 
     const html = `<div class="vh"><div><div class="eyebrow">${new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</div><h1>Good ${h < 12 ? 'morning' : h < 18 ? 'afternoon' : 'evening'}${first ? ', ' + esc(first) : ''}</h1>
         <p>${E.hours(cfg, t) ? `The spa is open today${(E.hours(cfg, t).start && E.hours(cfg, t).end) ? `, ${E.hours(cfg, t).start} to ${E.hours(cfg, t).end}` : ''}.` : 'The spa is closed today.'} ${att.length ? `${att.length} thing${att.length === 1 ? '' : 's'} need${att.length === 1 ? 's' : ''} your attention.` : 'Nothing needs your attention.'}</p></div>
-        <div class="acts">${A.can('bookings.create') ? `<a class="btn pri" href="#/new">${A.ic.plus} New booking</a>` : ''}<a class="btn" href="#/today">Day view</a>${A.myStaff() ? `<a class="btn" href="#/staffday/${esc(A.myStaff())}">My day</a>` : ''}<a class="btn" href="#/reports">Reports</a></div></div>
+        <div class="acts"><a class="btn" href="#/today">Day view</a>${A.myStaff() ? `<a class="btn" href="#/staffday/${esc(A.myStaff())}">My day</a>` : ''}<a class="btn" href="#/reports">Reports</a></div></div>
 
       <h2 class="dash-h">Today</h2>
       <div class="grid g4 dash-row">${kpi('Guests visiting', guestsToday, `${todays.length} booking${todays.length === 1 ? '' : 's'}`, '#/today')}${kpi('Treatments', itemsToday.length, staffMins ? `${pct(trMins, staffMins)}% of therapist time booked` : 'No therapists on', '#/today')}
