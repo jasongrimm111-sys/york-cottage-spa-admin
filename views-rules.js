@@ -160,7 +160,7 @@
 
     // ---- online booking ----
     out.push(card('online', 'Booking online', '', [
-      `Online bookings can be made up to <b>${r.bookAheadDays} days</b> ahead, with at least <b>${r.minNoticeHours} hours’</b> notice.`,
+      `Online bookings can be made up to <b>${r.bookAheadDays} days</b> ahead, from <b>${window.YCEngine.earliestText(r.minNoticeHours)}</b> onwards (any time of day).`,
       `Times are held for <b>${r.holdMinutes || 30} minutes</b> while a guest pays.`,
       'Staff booking in the admin follow the same rules, and can see times guests are paying for as taken.'
     ], '#/settings/rules'));
