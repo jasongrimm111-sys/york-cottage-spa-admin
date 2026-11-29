@@ -952,7 +952,7 @@
       for (let i = 0; i < ahead; i++) { const d = addD(today, i), w = dow(d);
         const houseTaken = !!(ix.house || {})[d], taken = (ix.rooms || {})[d] || [];
         // a whole building (block) is free only when every bedroom in it is
-        const nFree = ty.rooms.filter(r => !taken.includes(r) && !E.closedAllDay(cfg, d, ['room:' + r])).length, free = ty.block ? (nFree === ty.rooms.length ? 1 : 0) : nFree, closed = E.closedAllDay(cfg, d, ['rooms', 'product:break']);
+        const nFree = ty.rooms.filter(r => !taken.includes(r) && !E.closedAllDay(cfg, d, ['room:' + r])).length, free = ty.block ? (nFree === ty.rooms.length ? 1 : 0) : nFree, closed = E.closedAllDay(cfg, d, ['rooms', 'product:break', 'spa', 'treatments']);   // as the website: a spa break needs the spa and its included treatment
         const why = tooSoon(d) ? `Too soon (bookings from ${E.earliestText(noticeH)})` : brk.active === false ? 'Spa breaks switched off' : houseTaken ? 'Whole house booked' : closed ? 'Closed' : !brkNights.has(w) ? 'Not a spa break night (Fri/Sat)' : !free ? (ty.block ? (nFree ? 'A bedroom is booked' : 'All booked') : 'All booked') : '';
         const day = { from: d, to: d, numAvail: why ? 0 : free }, tier = tierOf('break', d), pick = E.channelTablePick(C, ours, tier, w), tp = pick && pick.v;
         // a table price is the 1-night price; longer stays keep the website's discount for more nights
@@ -967,7 +967,7 @@
       for (let i = 0; i < ahead; i++) { const d = addD(today, i);
         const ht = E.stayTimes(cfg, 'house', d, 1) || {}, busy = ((ix.rooms || {})[d] || []).length > 0 || !!(ix.house || {})[d];
         const spaBusy = E.spaLoad(ix, d, Math.max(0, T(ht.checkIn || '16:00') - 120), 1440, (cfg.spa || {}).changeover || 0).any || E.spaLoad(ix, addD(d, 1), 0, T(ht.checkOut || '11:00') + 60, (cfg.spa || {}).changeover || 0).any;
-        const closed = E.closedAllDay(cfg, d, ['rooms', 'product:house']);
+        const closed = E.closedAllDay(cfg, d, ['rooms', 'product:house']) || (cfg.rooms || []).filter(r => r.active !== false).some(r => E.closedAllDay(cfg, d, ['room:' + r.id]));   // as the website: every bedroom must be open
         const why = tooSoon(d) ? `Too soon (bookings from ${E.earliestText(noticeH)})` : house.active === false ? 'Whole house switched off' : (ix.house || {})[d] ? 'Booked' : busy ? 'Bedrooms booked' : spaBusy ? 'Spa booked during the stay' : closed ? 'Closed' : '';
         const tier = tierOf('house', d), pick = E.channelTablePick(C, 'house', tier, dow(d)), tp = pick && pick.v, hp1 = tp || Math.round((+E.unitPrice(cfg, 'house', d) || 0) * up), hx = E.channelExtraPct(C, 'house');
         // the house must include Friday and Saturday nights (as the website): each arrival day gets the minimum stay that reaches
