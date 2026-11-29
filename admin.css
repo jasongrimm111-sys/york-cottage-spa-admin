@@ -1390,3 +1390,6 @@ button:has(> .cflag){position:relative;overflow:visible}
 
 /* rules tables: day names and times stay on one line (the table scrolls on a phone) */
 .rl-tbl td:first-child,#rl-hours .rl-tbl td{white-space:nowrap;word-break:normal;overflow-wrap:normal}
+
+/* phones: a table placed straight in a card scrolls inside it instead of widening the page (2026-11-29 check) */
+@media (max-width:700px){.card>table.tbl{display:block;overflow-x:auto;max-width:100%}}
