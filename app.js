@@ -75,6 +75,7 @@
   A.ic = {
     img: I('<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/>'),
     me: I('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>'),   // My day: a person (user 2026-11-27)
+    dash: I('<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>'),
     today: I('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'),
     cal: I('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'),
     list: I('<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>'),
@@ -183,6 +184,7 @@
 
   // ---------- shell ----------
   const NAV = [
+    ['Overview', [['dashboard', 'Dashboard', 'dash']]],
     ['Run the day', [['today', 'Day view', 'today'], ['calendar', 'Calendars', 'cal'], ['consults', 'Consultation forms', 'log'], ['bookings', 'Bookings', 'list'], ['waitlist', 'Waitlist', 'wait']]],
     ['Team', [['staff', 'Staff', 'staff'], ['rota', 'Rota', 'rota'], ['requests', 'Time off & sickness', 'rota']]],
     ['Guests & sales', [['support', 'Support', 'mail'], ['customers', 'Customers', 'cust'], ['marketing', 'Email guests', 'mail'], ['vouchers', 'Gift vouchers', 'gift'], ['promos', 'Discount codes', 'tag'], ['reports', 'Reports', 'chart']]],
@@ -208,7 +210,7 @@
         <div class="me"><button class="me-btn" id="meBtn"><i${A.userPhoto(S.user) ? ` style="background-image:url(${A.userPhoto(S.user)});background-size:cover;color:transparent"` : ''}>${A.initials(S.user.name)}</i><b>${esc(S.user.name.split(' ')[0])}</b></button>
           <div class="me-menu" id="meMenu" hidden><a href="#/settings/users">Users & password</a><a href="#/settings/data">Backup & data</a>${S.mode === 'demo' ? '<button id="resetDemo">Reset the demo data</button>' : ''}<button id="signOut">Sign out</button></div></div>
       </header><main class="view" id="view"></main></div>
-      <nav class="tabbar" aria-label="Main"><button id="tbMenu" type="button">${A.ic.menu}<span>Menu</span></button>${[...(A.can('view.today') ? [['today', 'Day view', 'today'], ...(A.myStaff() ? [['staffday/' + A.myStaff(), 'My day', 'me']] : [['todo', 'To do', 'list']])] : A.myStaff() ? [['staffday/' + A.myStaff(), 'My day', 'me']] : []), ...(A.can('view.calendar') ? [['calendar', 'Calendar', 'cal']] : []), ...(A.can('view.bookings') ? [['bookings', 'Bookings', 'list']] : [])].slice(0, 4).map(([r, t, ic]) => `<a href="#/${r}" data-r="${r.split('/')[0]}">${A.ic[ic]}<span>${t}</span>${r === 'todo' ? '<i class="tb-cnt" data-cnt="todo2" hidden></i>' : ''}</a>`).join('')}</nav></div>`;
+      <nav class="tabbar" aria-label="Main"><button id="tbMenu" type="button">${A.ic.menu}<span>Menu</span></button>${[...(A.isOwner() ? [['dashboard', 'Dashboard', 'dash']] : []), ...(A.can('view.today') ? [['today', 'Day view', 'today'], ...(A.myStaff() ? [['staffday/' + A.myStaff(), 'My day', 'me']] : [['todo', 'To do', 'list']])] : A.myStaff() ? [['staffday/' + A.myStaff(), 'My day', 'me']] : []), ...(A.can('view.calendar') ? [['calendar', 'Calendar', 'cal']] : []), ...(A.can('view.bookings') ? [['bookings', 'Bookings', 'list']] : [])].slice(0, 4).map(([r, t, ic]) => `<a href="#/${r}" data-r="${r.split('/')[0]}">${A.ic[ic]}<span>${t}</span>${r === 'todo' ? '<i class="tb-cnt" data-cnt="todo2" hidden></i>' : ''}</a>`).join('')}</nav></div>`;
     // desktop: the menu button hides or shows the side menu (remembered); phones: it opens the menu as before (user 2026-11-27)
     try { if (localStorage.getItem('yc-side-off') === '1') document.body.classList.add('side-off'); } catch (e) {}
     $('#burger').onclick = e => { if (innerWidth > 980) { e.stopPropagation(); const off = document.body.classList.toggle('side-off'); try { localStorage.setItem('yc-side-off', off ? '1' : '0'); } catch (x) {} $('#burger').title = off ? 'Show the menu' : 'Hide the menu'; $('#burger').setAttribute('aria-label', $('#burger').title); } else document.body.classList.toggle('nav-open'); };
