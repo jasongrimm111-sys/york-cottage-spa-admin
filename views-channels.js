@@ -58,25 +58,33 @@
     if (!draft) draft = JSON.parse(JSON.stringify(c.prices || {}));
     const types = E.channelTypes(cfg, c), units = types.map(t => [t.id, t.block ? t.name : t.name + ' (' + t.rooms.length + ')']).concat([['house', 'Whole house']]); if (!units.some(u => u[0] === priceUnit)) priceUnit = units[0][0];
     const isH = priceUnit === 'house', brkNights = new Set(Object.values(brk.arriveDays || {}).flat());
-    const base = w => { if (isH) { let d = today(); while (new Date(d + 'T12:00:00Z').getUTCDay() !== w) d = E.addD(d, 1); d = E.addD(d, 7); return Math.round((+E.unitPrice(cfg, 'house', d) || 0) * up); } return brk.priceN && brk.priceN[1] ? Math.round(2 * brk.priceN[1] * up) : 0; };
+    const ty = types.find(x => x.id === priceUnit), mult = ty && ty.block ? ty.rooms.length : 1;
+    const base = w => { if (isH) { let d = today(); while (new Date(d + 'T12:00:00Z').getUTCDay() !== w) d = E.addD(d, 1); d = E.addD(d, 7); return Math.round((+E.unitPrice(cfg, 'house', d) || 0) * up); } return brk.priceN && brk.priceN[1] ? Math.round(2 * brk.priceN[1] * up) * mult : 0; };
     const t = draft[priceUnit] || {}, ks = E.CH_TIERS.map(x => x[0]);
     const fall = (ti, w) => { for (const k of ks.slice(ti + 1)) { const v = (t[k] || [])[w]; if (v != null && v !== '' && +v > 0) return +v; } return base(w); };
     const cell = (k, ti, w) => !isH && !brkNights.has(w) ? '<td class="muted small" style="text-align:center" title="Bedrooms aren’t sold on these nights (whole house only)">not sold</td>'
       : `<td><input class="inp tnum" style="min-width:76px" inputmode="decimal" data-pk="${k}" data-pw="${w}" value="${esc((t[k] || [])[w] ?? '')}" placeholder="£${fall(ti, w).toLocaleString('en-GB')}"></td>`;
     const html = `${head}
       <div class="card" style="max-width:1100px"><div class="card-h"><h3>Prices on the booking sites</h3><button class="btn pri" id="pSave">Save</button></div>
-        <p class="small muted" style="margin-bottom:12px">The price the sites show for one night, by the day of the week and how soon the night starts (from now to check-in time). ${isH ? 'For the whole house it’s the price for the house that night.' : 'For a room type it’s the price per room per night for 2 sharing; for 2 to 5 nights the sites get the same discount for longer stays as the website.'} Leave a box blank to use the price below it (greyed in the box); the bottom row falls back to the website price${c.markupPct ? ' plus ' + c.markupPct + '%' : ''}.</p>
+        <p class="small muted" style="margin-bottom:12px">The price the sites show for one night, by the day of the week and how soon the night starts (from now to check-in time). ${isH ? 'For the whole house it’s the price for the house that night.' : ty && ty.block ? 'For a whole building it’s the price for all its bedrooms that night (2 guests a bedroom).' : 'For a room type it’s the price per room per night for 2 sharing.'} Leave a box blank to use the price below it (greyed in the box); the bottom row falls back to the website price${c.markupPct ? ' plus ' + c.markupPct + '%' : ''}.</p>
         <div class="chips" style="margin-bottom:12px">${units.map(([id, n]) => `<button type="button" class="chip ${id === priceUnit ? 'on' : ''}" data-pu="${esc(id)}">${esc(n)}${draft[id] && Object.values(draft[id]).some(a => (a || []).some(v => v != null && v !== '')) ? ' ●' : ''}</button>`).join('')}</div>
+        <div class="row r3" style="margin-bottom:12px">${(() => { const xp = (draft[priceUnit] || {}).extraPct, sp = brk.priceN || {}, eg = sp[1] && sp[2] ? Math.round((1 - sp[2] / 2 / sp[1]) * 100) : null;
+          return `<label class="fld"><span>Additional night discount (%)</span><input class="inp tnum" id="pXp" inputmode="decimal" value="${esc(xp ?? '')}" placeholder="${isH ? 'none' : 'as the website'}"><small>Each night after the first costs this much less, for stays of 2 to 5 nights. ${isH ? 'Blank = no discount.' : `Blank = the website’s spa break prices (2 nights is ${eg ?? '?'}% off a night).`}</small></label>`; })()}
+          <div class="fld" id="pEg"></div></div>
         <div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Night starts</th>${WK.map(w => `<th>${WKN[w]}</th>`).join('')}</tr></thead>
         <tbody>${E.CH_TIERS.map(([k, lab], ti) => `<tr><td><b>${lab}</b></td>${WK.map(w => cell(k, ti, w)).join('')}</tr>`).join('')}</tbody></table></div>
-        <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">${!isH ? '<button class="btn sm ghost" id="pAll">Copy these prices to every room type</button>' : ''}<button class="btn sm ghost" id="pClear">Clear ${isH ? 'the whole house' : 'this room type'}</button></div>
+        <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">${!isH && !(ty && ty.block) ? '<button class="btn sm ghost" id="pAll">Copy these prices to every bedroom type</button>' : ''}<button class="btn sm ghost" id="pClear">Clear ${isH ? 'the whole house' : 'this room type'}</button></div>
         <p class="small muted" style="margin-top:10px">The sync runs every hour, so prices move into the next band within the hour. Check the result in What we send.</p></div>`;
     return { html, wire: el => {
       const grab = () => { const o = {}; $$('[data-pk]', el).forEach(i => { const v = i.value.replace(/[£,\s]/g, ''); (o[i.dataset.pk] = o[i.dataset.pk] || [])[+i.dataset.pw] = v === '' ? null : Math.max(0, Math.round(+v || 0)) || null; });
-        const any = Object.values(o).some(a => a.some(v => v != null)); if (any) draft[priceUnit] = Object.fromEntries(ks.map(k => [k, Array.from({ length: 7 }, (_, w) => (o[k] || [])[w] ?? null)])); else delete draft[priceUnit]; };
+        const xv = $('#pXp', el).value.replace(/[%\s]/g, ''), xp = xv === '' ? null : Math.max(0, Math.min(90, +xv || 0));
+        const any = Object.values(o).some(a => a.some(v => v != null)); if (any || xp != null) draft[priceUnit] = { ...Object.fromEntries(ks.map(k => [k, Array.from({ length: 7 }, (_, w) => (o[k] || [])[w] ?? null)])), ...(xp != null ? { extraPct: xp } : {}) }; else delete draft[priceUnit]; };
+      const eg = () => { const xv = $('#pXp', el).value.replace(/[%\s]/g, ''), box = $('#pEg', el); if (xv === '') { box.innerHTML = ''; return; } const p1 = base(3);
+        box.innerHTML = `<span>Example from ${gbp(p1)} a night</span><p class="small">${[1, 2, 3, 4, 5].map(k => `${k} night${k > 1 ? 's' : ''}: ${gbp(window.YCEngine.extraNightPrice(p1, k, Math.max(0, Math.min(90, +xv || 0))))} a night`).join(' · ')}</p>`; };
+      $('#pXp', el).oninput = eg; $('#pXp', el).onchange = () => grab(); eg();
       $$('[data-pk]', el).forEach(i => i.onchange = () => { grab(); A.refresh(); });
       $$('[data-pu]', el).forEach(b => b.onclick = () => { grab(); priceUnit = b.dataset.pu; A.refresh(); });
-      if ($('#pAll', el)) $('#pAll', el).onclick = () => { grab(); types.forEach(r => { if (draft[priceUnit]) draft[r.id] = JSON.parse(JSON.stringify(draft[priceUnit])); else delete draft[r.id]; }); A.toast('Copied to every room type: Save to keep it'); A.refresh(); };
+      if ($('#pAll', el)) $('#pAll', el).onclick = () => { grab(); types.filter(r => !r.block).forEach(r => { if (draft[priceUnit]) draft[r.id] = JSON.parse(JSON.stringify(draft[priceUnit])); else delete draft[r.id]; }); A.toast('Copied to every bedroom type: Save to keep it'); A.refresh(); };
       $('#pClear', el).onclick = () => { delete draft[priceUnit]; A.refresh(); };
       $('#pSave', el).onclick = () => { grab(); c.prices = JSON.parse(JSON.stringify(draft)); A.change('cfg', null, 'Booking sites prices saved'); A.toast('Saved'); };
     } };

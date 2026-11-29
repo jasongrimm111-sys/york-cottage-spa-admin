@@ -917,7 +917,7 @@
   E.channelTypes = (cfg, C) => { const act = (cfg.rooms || []).filter(r => r.active !== false), ids = new Set(act.map(r => r.id));
     const saved = C && Array.isArray(C.types) ? C.types.map(t => ({ ...t, rooms: (t.rooms || []).filter(r => ids.has(r)) })).filter(t => t.rooms.length) : [];
     const blocks = saved.some(t => t.block) ? saved.filter(t => t.block) : (() => { const bl = {}; act.forEach(r => (bl[r.building || 'The main house'] = bl[r.building || 'The main house'] || []).push(r));
-      return Object.entries(bl).filter(([, rs]) => rs.length > 1).map(([n, rs]) => ({ id: 'b-' + n.toLowerCase().replace(/[^a-z0-9]+/g, '-'), name: `${n}, ${rs.length} bedrooms (${rs.map(r => r.name).join(', ')})`, rooms: rs.map(r => r.id), roomId: '', block: true })); })();
+      return Object.entries(bl).filter(([, rs]) => rs.length > 1).map(([n, rs]) => ({ id: 'b-' + n.toLowerCase().replace(/[^a-z0-9]+/g, '-'), name: `${n} (${rs.length} bedrooms)`, rooms: rs.map(r => r.id), roomId: '', block: true })); })();
     if (saved.some(t => !t.block)) return saved.filter(t => !t.block).concat(blocks);
     const g = {}; act.forEach(r => { const bed = /single|twin/i.test(r.bed || '') ? 'Twin' : r.bed || 'Double', k = [bed, !!r.ensuite, r.building || ''].join('|');
       (g[k] = g[k] || { id: 't-' + k.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/-+$/, ''), name: `${bed} room${r.ensuite ? ', en-suite' : ''}${r.building ? ', ' + r.building : ''}`, rooms: [], roomId: '' }).rooms.push(r.id); });
@@ -925,6 +925,10 @@
   // before any Beds24 IDs are in, the type names stand in for them so the preview (and test mode) still works
   E.channelPreviewC = (cfg, C) => { C = C || {}; const ts = E.channelTypes(cfg, C); if (ts.some(t => t.roomId) || C.houseRoomId) return { ...C, types: ts };
     return { ...C, types: ts.map(t => ({ ...t, roomId: '(' + t.name + ')' })), houseRoomId: '(Whole house)' }; };
+  // the additional-night discount for a room type or the house (%), or null when not set
+  E.channelExtraPct = (C, unit) => { const v = (((C || {}).prices || {})[unit] || {}).extraPct; return v == null || v === '' ? null : Math.max(0, Math.min(90, +v || 0)); };
+  // per-night price for a k-night stay when each night after the first is pct cheaper
+  E.extraNightPrice = (p1, k, pct) => Math.round(p1 * (1 + (k - 1) * (1 - pct / 100)) / k);
   E.channelCalendar = (cfg, bookings, C, today, days, now) => {
     C = C || {}; const ahead = Math.min(540, days || +C.daysAhead || 365), ix = E.index(cfg, bookings || []), brk = (cfg.products || {}).break || {}, house = (cfg.products || {}).house || {};
     now = now || Date.now();
@@ -941,7 +945,8 @@
         const why = brk.active === false ? 'Spa breaks switched off' : houseTaken ? 'Whole house booked' : closed ? 'Closed' : !brkNights.has(w) ? 'Not a spa break night (Fri/Sat)' : !free ? (ty.block ? (nFree ? 'A bedroom is booked' : 'All booked') : 'All booked') : '';
         const day = { from: d, to: d, numAvail: why ? 0 : free }, tier = tierOf('break', d), tp = E.channelTablePrice(C, ours, tier, w);
         // a table price is the 1-night price; longer stays keep the website's discount for more nights
-        for (let k = 1; k <= 5; k++) { const p = perNight(k) * (ty.block ? ty.rooms.length : 1); if (p) day['price' + k] = tp ? Math.round(tp * perNight(k) / perNight(1)) : p; }
+        const mult = ty.block ? ty.rooms.length : 1, xp = E.channelExtraPct(C, ours), p1 = tp || (perNight(1) || 0) * mult;
+        for (let k = 1; k <= 5; k++) { const p = perNight(k) * mult; if (!p) continue; day['price' + k] = xp != null ? E.extraNightPrice(p1, k, xp) : tp ? Math.round(tp * perNight(k) / perNight(1)) : p; }
         if (!start1.has(w)) day.override = 'noCheckIn';
         days2.push({ day, why, tier, fromTable: !!tp }); }
       rooms.push({ ours, name: ty.name, count: ty.block ? 1 : ty.rooms.length, block: !!ty.block, roomId: +ty.roomId || ty.roomId, days: days2 }); }
@@ -951,8 +956,10 @@
         const busy = ((ix.rooms || {})[d] || []).length > 0 || !!(ix.house || {})[d], spaBusy = Object.keys((ix.spa || {})[d] || {}).length > 0;
         const closed = E.closedAllDay(cfg, d, ['rooms', 'product:house']);
         const why = house.active === false ? 'Whole house switched off' : (ix.house || {})[d] ? 'Booked' : busy ? 'Bedrooms booked' : spaBusy ? 'Spa booked that day' : closed ? 'Closed' : '';
-        const tier = tierOf('house', d), tp = E.channelTablePrice(C, 'house', tier, dow(d));
-        days2.push({ day: { from: d, to: d, numAvail: why ? 0 : 1, price1: tp || Math.round((+E.unitPrice(cfg, 'house', d) || 0) * up), minStay: +house.minN || 2 }, why, tier, fromTable: !!tp }); }
+        const tier = tierOf('house', d), tp = E.channelTablePrice(C, 'house', tier, dow(d)), hp1 = tp || Math.round((+E.unitPrice(cfg, 'house', d) || 0) * up), hx = E.channelExtraPct(C, 'house');
+        const hday = { from: d, to: d, numAvail: why ? 0 : 1, price1: hp1, minStay: +house.minN || 2 };
+        if (hx != null) for (let k = 2; k <= 5; k++) hday['price' + k] = E.extraNightPrice(hp1, k, hx);
+        days2.push({ day: hday, why, tier, fromTable: !!tp }); }
       houseCal = { ours: 'house', roomId: +C.houseRoomId || C.houseRoomId, days: days2 }; }
     // the request body Beds24 receives: one entry per room, days with the same values joined into ranges
     const merge = list => { const out = []; for (const { day } of list) { const p = out[out.length - 1]; if (p) { const { from: a, to: b, ...pv } = p, { from: c, to: d, ...v } = day; if (JSON.stringify(pv) === JSON.stringify(v) && addD(b, 1) === c) { p.to = d; continue; } } out.push({ ...day }); } return out; };
