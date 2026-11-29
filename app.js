@@ -185,7 +185,7 @@
   // ---------- shell ----------
   const NAV = [
     ['Overview', [['dashboard', 'Dashboard', 'dash']]],
-    ['Run the day', [['today', 'Day view', 'today'], ['calendar', 'Calendars', 'cal'], ['consults', 'Consultation forms', 'log'], ['bookings', 'Bookings', 'list'], ['waitlist', 'Waitlist', 'wait']]],
+    ['Run the day', [['today', 'Day View', 'today'], ['calendar', 'Calendars', 'cal'], ['consults', 'Consultation forms', 'log'], ['bookings', 'Bookings', 'list'], ['waitlist', 'Waitlist', 'wait']]],
     ['Team', [['staff', 'Staff', 'staff'], ['rota', 'Rota', 'rota'], ['requests', 'Time off & sickness', 'rota']]],
     ['Guests & sales', [['support', 'Support', 'mail'], ['customers', 'Customers', 'cust'], ['marketing', 'Email guests', 'mail'], ['vouchers', 'Gift vouchers', 'gift'], ['promos', 'Discount codes', 'tag'], ['reports', 'Reports', 'chart']]],
     ['Set-up', [['spa', 'Hours & sessions', 'spa'], ['treatments', 'Treatments', 'treat'], ['rooms', 'Rooms', 'bed'], ['products', 'Booking types', 'box'], ['gallery', 'Gallery', 'img'], ['sitetext', 'Website text', 'log'], ['rates', 'Date prices', 'price'], ['channels', 'Booking sites', 'box'], ['emails', 'Emails', 'mail'], ['rules', 'Rules', 'log'], ['settings', 'Settings', 'cog']]]
@@ -195,7 +195,7 @@
   function shell() {
     const S = St.S, ther = !A.can('view.today');
     // the menu follows the user's role; anyone linked to a staff member gets "My day"
-    const nav = [...(A.myStaff() ? [['My work', [['staffday/' + A.myStaff(), 'My day', 'me']]]] : []), ...NAV.map(([h, items]) => [h, items.filter(([r]) => A.canRoute(r) && !(r === 'today' && false))])].filter(([, items]) => items.length);
+    const nav = [...(A.myStaff() ? [['My work', [['staffday/' + A.myStaff(), 'My Day', 'me']]]] : []), ...NAV.map(([h, items]) => [h, items.filter(([r]) => A.canRoute(r) && !(r === 'today' && false))])].filter(([, items]) => items.length);
     document.body.innerHTML = `<div class="app">
       <aside class="side" id="side"><a class="brand" href="#/${A.homeRoute()}"><i class="brand-lotus">${A.lotus()}</i><span><b>York Cottage</b><small>Spa admin</small></span></a>
         <nav class="nav">${nav.map(([h, items]) => `<div class="nav-h">${h}</div>` + items.map(([r, t, ic]) => `<a href="#/${r}" data-r="${r.split('/')[0]}">${A.ic[ic]}<span>${t}</span>${r === 'bookings' || r === 'waitlist' || r === 'todo' || r === 'support' || r === 'consults' ? `<span class="cnt" data-cnt="${r}" hidden></span>` : ''}</a>`).join('')).join('')}</nav>
@@ -210,7 +210,7 @@
         <div class="me"><button class="me-btn" id="meBtn"><i${A.userPhoto(S.user) ? ` style="background-image:url(${A.userPhoto(S.user)});background-size:cover;color:transparent"` : ''}>${A.initials(S.user.name)}</i><b>${esc(S.user.name.split(' ')[0])}</b></button>
           <div class="me-menu" id="meMenu" hidden><a href="#/settings/users">Users & password</a><a href="#/settings/data">Backup & data</a>${S.mode === 'demo' ? '<button id="resetDemo">Reset the demo data</button>' : ''}<button id="signOut">Sign out</button></div></div>
       </header><main class="view" id="view"></main></div>
-      <nav class="tabbar" aria-label="Main"><button id="tbMenu" type="button">${A.ic.menu}<span>Menu</span></button>${[...(A.isOwner() ? [['dashboard', 'Dashboard', 'dash']] : []), ...(A.can('view.today') ? [['today', 'Day view', 'today'], ...(A.myStaff() ? [['staffday/' + A.myStaff(), 'My day', 'me']] : [['todo', 'To do', 'list']])] : A.myStaff() ? [['staffday/' + A.myStaff(), 'My day', 'me']] : []), ...(A.can('view.calendar') ? [['calendar', 'Calendar', 'cal']] : []), ...(A.can('view.bookings') ? [['bookings', 'Bookings', 'list']] : [])].slice(0, 4).map(([r, t, ic]) => `<a href="#/${r}" data-r="${r.split('/')[0]}">${A.ic[ic]}<span>${t}</span>${r === 'todo' ? '<i class="tb-cnt" data-cnt="todo2" hidden></i>' : ''}</a>`).join('')}</nav></div>`;
+      <nav class="tabbar" aria-label="Main"><button id="tbMenu" type="button">${A.ic.menu}<span>Menu</span></button>${[...(A.isOwner() ? [['dashboard', 'Dashboard', 'dash']] : []), ...(A.can('view.today') ? [['today', 'Day View', 'today'], ...(A.myStaff() ? [['staffday/' + A.myStaff(), 'My Day', 'me']] : [['todo', 'To do', 'list']])] : A.myStaff() ? [['staffday/' + A.myStaff(), 'My Day', 'me']] : []), ...(A.can('view.calendar') ? [['calendar', 'Calendar', 'cal']] : []), ...(A.can('view.bookings') ? [['bookings', 'Bookings', 'list']] : [])].slice(0, 4).map(([r, t, ic]) => `<a href="#/${r}" data-r="${r.split('/')[0]}">${A.ic[ic]}<span>${t}</span>${r === 'todo' ? '<i class="tb-cnt" data-cnt="todo2" hidden></i>' : ''}</a>`).join('')}</nav></div>`;
     // desktop: the menu button hides or shows the side menu (remembered); phones: it opens the menu as before (user 2026-11-27)
     try { if (localStorage.getItem('yc-side-off') === '1') document.body.classList.add('side-off'); } catch (e) {}
     $('#burger').onclick = e => { if (innerWidth > 980) { e.stopPropagation(); const off = document.body.classList.toggle('side-off'); try { localStorage.setItem('yc-side-off', off ? '1' : '0'); } catch (x) {} $('#burger').title = off ? 'Show the menu' : 'Hide the menu'; $('#burger').setAttribute('aria-label', $('#burger').title); } else document.body.classList.toggle('nav-open'); };
