@@ -902,9 +902,21 @@
   // What goes to Beds24 for each mapped room and the whole house, day by day: numAvail (1 free / 0 not), price1..price5 (spa
   // break per room per night for 2 sharing, for stays of 1..5 nights), minStay, override 'noCheckIn' on days a break can't start.
   // Also returns why each day is closed, for the admin. C = cfg.channels.beds24.
-  E.channelCalendar = (cfg, bookings, C, today, days) => {
+  // The price table (C.prices[room or 'house'][tier][weekday 0=Sun]): tier by hours from now to check-in (UK time) on that day.
+  E.CH_TIERS = [['h24', 'Within 24 hours', 24], ['h48', '24 to 48 hours', 48], ['h96', '48 to 96 hours', 96], ['later', 'More than 96 hours', Infinity]];
+  E.ukOffsetMin = ms => { const p = {}; new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(new Date(ms)).forEach(x => p[x.type] = x.value);
+    return Math.round((Date.UTC(+p.year, p.month - 1, +p.day, +p.hour, +p.minute) - Math.floor(ms / 60000) * 60000) / 60000); };
+  E.hoursUntil = (date, hhmm, now) => { const [y, m, d] = date.split('-').map(Number), [h, mi] = String(hhmm || '14:00').split(':').map(Number), guess = Date.UTC(y, m - 1, d, h, mi);
+    return (guess - E.ukOffsetMin(guess) * 60000 - now) / 3600e3; };
+  E.channelTier = hrs => (E.CH_TIERS.find(t => hrs < t[2]) || E.CH_TIERS[3])[0];
+  // the table's price for that tier, or the next longer tier's; null when the table has nothing for that day
+  E.channelTablePrice = (C, unit, tier, w) => { const t = ((C || {}).prices || {})[unit]; if (!t) return null; const ks = E.CH_TIERS.map(x => x[0]);
+    for (const k of ks.slice(ks.indexOf(tier))) { const v = (t[k] || [])[w]; if (v != null && v !== '' && +v > 0) return +v; } return null; };
+  E.channelCalendar = (cfg, bookings, C, today, days, now) => {
     C = C || {}; const ahead = Math.min(540, days || +C.daysAhead || 365), ix = E.index(cfg, bookings || []), brk = (cfg.products || {}).break || {}, house = (cfg.products || {}).house || {};
+    now = now || Date.now();
     const up = 1 + (+C.markupPct || 0) / 100, perNight = k => brk.priceN && brk.priceN[k] ? Math.round(2 * brk.priceN[k] / k * up) : null;
+    const tierOf = (product, d) => E.channelTier(E.hoursUntil(d, (E.stayTimes(cfg, product, d, 1) || {}).checkIn, now));
     const brkNights = new Set(Object.values(brk.arriveDays || {}).flat()), start1 = new Set((brk.arriveDays || {})['1'] || []);
     const rooms = [];
     for (const [ours, theirs] of Object.entries(C.rooms || {}).filter(([, t]) => t)) {
@@ -913,10 +925,11 @@
         const roomTaken = ((ix.rooms || {})[d] || []).includes(ours), houseTaken = !!(ix.house || {})[d];
         const closed = E.closedAllDay(cfg, d, ['rooms', 'product:break', 'room:' + ours]);
         const why = brk.active === false ? 'Spa breaks switched off' : roomTaken ? 'Booked' : houseTaken ? 'Whole house booked' : closed ? 'Closed' : !brkNights.has(w) ? 'Not a spa break night (Fri/Sat)' : '';
-        const day = { from: d, to: d, numAvail: why ? 0 : 1 };
-        for (let k = 1; k <= 5; k++) { const p = perNight(k); if (p) day['price' + k] = p; }
+        const day = { from: d, to: d, numAvail: why ? 0 : 1 }, tier = tierOf('break', d), tp = E.channelTablePrice(C, ours, tier, w);
+        // a table price is the 1-night price; longer stays keep the website's discount for more nights
+        for (let k = 1; k <= 5; k++) { const p = perNight(k); if (p) day['price' + k] = tp ? Math.round(tp * p / perNight(1)) : p; }
         if (!start1.has(w)) day.override = 'noCheckIn';
-        days2.push({ day, why }); }
+        days2.push({ day, why, tier, fromTable: !!tp }); }
       rooms.push({ ours, roomId: +theirs || theirs, days: days2 }); }
     let houseCal = null;
     if (C.houseRoomId) { const days2 = [];
@@ -924,7 +937,8 @@
         const busy = ((ix.rooms || {})[d] || []).length > 0 || !!(ix.house || {})[d], spaBusy = Object.keys((ix.spa || {})[d] || {}).length > 0;
         const closed = E.closedAllDay(cfg, d, ['rooms', 'product:house']);
         const why = house.active === false ? 'Whole house switched off' : (ix.house || {})[d] ? 'Booked' : busy ? 'Bedrooms booked' : spaBusy ? 'Spa booked that day' : closed ? 'Closed' : '';
-        days2.push({ day: { from: d, to: d, numAvail: why ? 0 : 1, price1: Math.round((+E.unitPrice(cfg, 'house', d) || 0) * up), minStay: +house.minN || 2 }, why }); }
+        const tier = tierOf('house', d), tp = E.channelTablePrice(C, 'house', tier, dow(d));
+        days2.push({ day: { from: d, to: d, numAvail: why ? 0 : 1, price1: tp || Math.round((+E.unitPrice(cfg, 'house', d) || 0) * up), minStay: +house.minN || 2 }, why, tier, fromTable: !!tp }); }
       houseCal = { ours: 'house', roomId: +C.houseRoomId || C.houseRoomId, days: days2 }; }
     // the request body Beds24 receives: one entry per room, days with the same values joined into ranges
     const merge = list => { const out = []; for (const { day } of list) { const p = out[out.length - 1]; if (p) { const { from: a, to: b, ...pv } = p, { from: c, to: d, ...v } = day; if (JSON.stringify(pv) === JSON.stringify(v) && addD(b, 1) === c) { p.to = d; continue; } } out.push({ ...day }); } return out; };

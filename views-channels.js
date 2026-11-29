@@ -12,13 +12,14 @@
   const live = () => St.S.mode === 'live' && St.S.gh;
   const getFile = async (p, d) => { if (!live()) return { data: d, sha: null }; const r = await St.S.gh.get(St.CONF.dataRepo, p).catch(() => null); return r ? { data: r.data, sha: r.sha } : { data: d, sha: null }; };
   const putFile = async (p, data, sha, msg) => St.S.gh.put(St.CONF.dataRepo, p, data, sha, msg);
-  const tabs = cur => `<div class="tabs">${[['settings', 'Settings'], ['send', 'What we send'], ['test', 'Test bookings']].map(([k, t]) => `<button onclick="location.hash='#/channels/${k}'" class="${cur === k ? 'on' : ''}">${t}</button>`).join('')}</div>`;
+  const tabs = cur => `<div class="tabs">${[['settings', 'Settings'], ['prices', 'Prices'], ['send', 'What we send'], ['test', 'Test bookings']].map(([k, t]) => `<button onclick="location.hash='#/channels/${k}'" class="${cur === k ? 'on' : ''}">${t}</button>`).join('')}</div>`;
 
   A.views.channels = (tab = 'settings') => {
     const c = C(), cfg = A.cfg(), rooms = (cfg.rooms || []).filter(r => r.active !== false);
     const head = `<div class="vh"><div><div class="eyebrow">Set-up</div><h1>Booking sites</h1><p>Sell spa breaks and the whole house on Booking.com, Expedia, Airbnb and more through Beds24. Free nights and prices go out automatically; bookings come in with where they were made, and guests get a welcome email inviting them to choose their treatments.</p></div></div>${tabs(tab)}`;
     if (tab === 'test') return testTab(head, c, rooms);
     if (tab === 'send') return sendTab(head, c, rooms);
+    if (tab === 'prices') return pricesTab(head, c, rooms);
     const html = `${head}
       <div class="card" style="max-width:900px"><div class="card-h"><h3>Connection</h3><button class="btn pri" id="chSave">Save</button></div>
         <div class="row r3">${A.f.sel('on', 'Booking sites', c.on ? '1' : '', [['', 'Off'], ['1', 'On']])}${A.f.sel('test', 'Mode', c.test ? '1' : '', [['1', 'Test (no Beds24 needed)'], ['', 'Live with Beds24']])}${A.f.text('propertyId', 'Beds24 property ID', c.propertyId || '')}</div>
@@ -29,7 +30,7 @@
         ${rooms.map(r => `<tr><td><b>${esc(r.name)}</b> <span class="small muted">${esc(r.bed || '')}${r.annex ? ' · The Annex' : ''}</span></td><td><input class="inp" data-room="${esc(r.id)}" value="${esc((c.rooms || {})[r.id] || '')}" inputmode="numeric" style="max-width:200px"></td></tr>`).join('')}
         <tr><td><b>Whole House & Spa</b> <span class="small muted">all rooms and the spa</span></td><td><input class="inp" id="chHouse" value="${esc(c.houseRoomId || '')}" inputmode="numeric" style="max-width:200px"></td></tr></tbody></table></div>
       <div class="card" style="max-width:900px"><div class="card-h"><h3>Prices and money</h3></div>
-        <div class="row r3">${A.f.num('markupPct', 'Price on the sites (% above our website)', c.markupPct || 0, { hint: 'To cover their commission (Booking.com takes about 15%). 0 = the same as the website.' })}${A.f.sel('paidBy', 'Who takes the payment', c.paidBy || 'site', [['site', 'The site (e.g. Booking.com Payments)'], ['us', 'Us, at the spa or by link']])}${A.f.num('daysAhead', 'Sell how far ahead (days)', c.daysAhead || 365)}</div>
+        <div class="row r3">${A.f.num('markupPct', 'Price on the sites (% above our website)', c.markupPct || 0, { hint: 'Used where the Prices tab is blank. To cover their commission (Booking.com takes about 15%). 0 = the same as the website.' })}${A.f.sel('paidBy', 'Who takes the payment', c.paidBy || 'site', [['site', 'The site (e.g. Booking.com Payments)'], ['us', 'Us, at the spa or by link']])}${A.f.num('daysAhead', 'Sell how far ahead (days)', c.daysAhead || 365)}</div>
         <p class="small muted" style="margin-top:8px">Spa break prices go out per room per night for 2 sharing: price 1 for one night, price 2 for two nights, and so on up to 5 (set Beds24 to use price N for N-night stays). Rooms are only sold on nights a spa break runs (Sunday to Thursday). The whole house goes out at its nightly price with its minimum stay.</p></div>
       <div class="card" style="max-width:900px"><div class="card-h"><h3>Setting up Beds24 (once)</h3></div>
         <ol class="steps-list"><li>Open a Beds24 account, add York Cottage as a property and a room for each bedroom (quantity 1) plus one for the whole house.</li><li>Connect Booking.com and the other sites to Beds24 from each site’s own extranet.</li><li>In Beds24, Settings → Apps &amp; Integrations → API, make an invite code with the scopes bookings, bookings-personal, inventory and properties.</li><li>Give the invite code to Grimmitt Games, who turn it into the key the sync uses (it’s stored as a secret, never in these settings).</li><li>Fill in the property and room IDs above, choose Live, and switch on.</li></ol></div>`;
@@ -39,9 +40,41 @@
         A.change('cfg', null, 'Booking sites settings saved'); A.toast('Saved'); };
       (async () => { const st = $('#chStat', el); if (!live()) { st.textContent = 'The sync runs in the live portal.'; return; }
         const s = ((await getFile('jobs-state.json', {})).data || {}).channels || {};
-        st.innerHTML = !c.on ? 'Switched off.' : `Last bookings check: <b>${s.lastPull ? ft(s.lastPull) : 'not yet'}</b>${s.pullError ? ` · <span class="bad">${esc(s.pullError)}</span>` : ''}<br>Last update sent: <b>${s.lastPush ? ft(s.lastPush) : 'not yet'}</b>${s.pushError ? ` · <span class="bad">${esc(s.pushError)}</span>` : ''}<br><span class="small muted">Runs every 10 minutes, and straight away after a test booking.</span>`; })();
+        st.innerHTML = !c.on ? 'Switched off.' : `Last bookings check: <b>${s.lastPull ? ft(s.lastPull) : 'not yet'}</b>${s.pullError ? ` · <span class="bad">${esc(s.pullError)}</span>` : ''}<br>Last update sent: <b>${s.lastPush ? ft(s.lastPush) : 'not yet'}</b>${s.pushError ? ` · <span class="bad">${esc(s.pushError)}</span>` : ''}<br><span class="small muted">Runs every hour, and straight away after a booking changes or a test booking.</span>`; })();
     } };
   };
+
+  // Prices tab: per room and the whole house, per day of the week, by how soon the night starts
+  let priceUnit = null, draft = null;
+  const WK = [1, 2, 3, 4, 5, 6, 0], WKN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  function pricesTab(head, c, rooms) {
+    const E = window.YCEngine, cfg = A.cfg(), brk = cfg.products.break || {}, house = cfg.products.house || {}, up = 1 + (+c.markupPct || 0) / 100;
+    if (!draft) draft = JSON.parse(JSON.stringify(c.prices || {}));
+    const units = rooms.map(r => [r.id, r.name]).concat([['house', 'Whole house']]); if (!units.some(u => u[0] === priceUnit)) priceUnit = units[0][0];
+    const isH = priceUnit === 'house', brkNights = new Set(Object.values(brk.arriveDays || {}).flat());
+    const base = w => { if (isH) { let d = today(); while (new Date(d + 'T12:00:00Z').getUTCDay() !== w) d = E.addD(d, 1); d = E.addD(d, 7); return Math.round((+E.unitPrice(cfg, 'house', d) || 0) * up); } return brk.priceN && brk.priceN[1] ? Math.round(2 * brk.priceN[1] * up) : 0; };
+    const t = draft[priceUnit] || {}, ks = E.CH_TIERS.map(x => x[0]);
+    const fall = (ti, w) => { for (const k of ks.slice(ti + 1)) { const v = (t[k] || [])[w]; if (v != null && v !== '' && +v > 0) return +v; } return base(w); };
+    const cell = (k, ti, w) => !isH && !brkNights.has(w) ? '<td class="muted small" style="text-align:center" title="Bedrooms aren’t sold on these nights (whole house only)">not sold</td>'
+      : `<td><input class="inp tnum" style="min-width:76px" inputmode="decimal" data-pk="${k}" data-pw="${w}" value="${esc((t[k] || [])[w] ?? '')}" placeholder="£${fall(ti, w).toLocaleString('en-GB')}"></td>`;
+    const html = `${head}
+      <div class="card" style="max-width:1100px"><div class="card-h"><h3>Prices on the booking sites</h3><button class="btn pri" id="pSave">Save</button></div>
+        <p class="small muted" style="margin-bottom:12px">The price the sites show for one night, by the day of the week and how soon the night starts (from now to check-in time). ${isH ? 'For the whole house it’s the price for the house that night.' : 'For a bedroom it’s the price per room per night for 2 sharing; for 2 to 5 nights the sites get the same discount for longer stays as the website.'} Leave a box blank to use the price below it (greyed in the box); the bottom row falls back to the website price${c.markupPct ? ' plus ' + c.markupPct + '%' : ''}.</p>
+        <div class="chips" style="margin-bottom:12px">${units.map(([id, n]) => `<button type="button" class="chip ${id === priceUnit ? 'on' : ''}" data-pu="${esc(id)}">${esc(n)}${draft[id] && Object.values(draft[id]).some(a => (a || []).some(v => v != null && v !== '')) ? ' ●' : ''}</button>`).join('')}</div>
+        <div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Night starts</th>${WK.map(w => `<th>${WKN[w]}</th>`).join('')}</tr></thead>
+        <tbody>${E.CH_TIERS.map(([k, lab], ti) => `<tr><td><b>${lab}</b></td>${WK.map(w => cell(k, ti, w)).join('')}</tr>`).join('')}</tbody></table></div>
+        <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">${!isH ? '<button class="btn sm ghost" id="pAll">Copy these prices to every bedroom</button>' : ''}<button class="btn sm ghost" id="pClear">Clear ${isH ? 'the whole house' : 'this room'}</button></div>
+        <p class="small muted" style="margin-top:10px">The sync runs every hour, so prices move into the next band within the hour. Check the result in What we send.</p></div>`;
+    return { html, wire: el => {
+      const grab = () => { const o = {}; $$('[data-pk]', el).forEach(i => { const v = i.value.replace(/[£,\s]/g, ''); (o[i.dataset.pk] = o[i.dataset.pk] || [])[+i.dataset.pw] = v === '' ? null : Math.max(0, Math.round(+v || 0)) || null; });
+        const any = Object.values(o).some(a => a.some(v => v != null)); if (any) draft[priceUnit] = Object.fromEntries(ks.map(k => [k, Array.from({ length: 7 }, (_, w) => (o[k] || [])[w] ?? null)])); else delete draft[priceUnit]; };
+      $$('[data-pk]', el).forEach(i => i.onchange = () => { grab(); A.refresh(); });
+      $$('[data-pu]', el).forEach(b => b.onclick = () => { grab(); priceUnit = b.dataset.pu; A.refresh(); });
+      if ($('#pAll', el)) $('#pAll', el).onclick = () => { grab(); rooms.forEach(r => { if (draft[priceUnit]) draft[r.id] = JSON.parse(JSON.stringify(draft[priceUnit])); else delete draft[r.id]; }); A.toast('Copied to every bedroom: Save to keep it'); A.refresh(); };
+      $('#pClear', el).onclick = () => { delete draft[priceUnit]; A.refresh(); };
+      $('#pSave', el).onclick = () => { grab(); c.prices = JSON.parse(JSON.stringify(draft)); A.change('cfg', null, 'Booking sites prices saved'); A.toast('Saved'); };
+    } };
+  }
 
   let sendDays = 30;
   function sendTab(head, c, rooms) {
@@ -50,11 +83,12 @@
     const mapped = Object.values(c.rooms || {}).some(Boolean), C2 = mapped || c.houseRoomId ? c : { ...c, rooms: Object.fromEntries(rooms.map(r => [r.id, '(' + r.name + ')'])), houseRoomId: '(Whole house)' };
     const cal = E.channelCalendar(cfg, A.DB().bookings, C2, t, sendDays);
     const cols = cal.rooms.concat(cal.house ? [cal.house] : []), rn = id => id === 'house' ? 'Whole house' : ((rooms.find(r => r.id === id) || {}).name || id);
-    const cell = x => x.day.numAvail ? `<td class="ch-ok"><b>Open</b><span>${x.day.price1 != null ? gbp(x.day.price1) : ''}${x.day.price2 ? ' · 2n ' + gbp(x.day.price2) : ''}</span>${x.day.override === 'noCheckIn' ? '<i>no arrivals</i>' : ''}</td>` : `<td class="ch-no"><b>Closed</b><span>${esc(x.why)}</span></td>`;
+    const TL = { h24: 'within 24h', h48: '24–48h', h96: '48–96h' };
+    const cell = x => x.day.numAvail ? `<td class="ch-ok"><b>Open</b><span>${x.day.price1 != null ? gbp(x.day.price1) : ''}${x.day.price2 ? ' · 2n ' + gbp(x.day.price2) : ''}</span>${x.fromTable ? `<i>price table${TL[x.tier] ? ', ' + TL[x.tier] : ''}</i>` : ''}${x.day.override === 'noCheckIn' ? '<i>no arrivals</i>' : ''}</td>` : `<td class="ch-no"><b>Closed</b><span>${esc(x.why)}</span></td>`;
     const html = `${head}
       ${!mapped ? '<div class="note" style="max-width:1100px;margin-bottom:14px">Beds24 room IDs aren’t filled in yet, so the room names stand in for them. The availability and prices are exactly what would be sent.</div>' : ''}
       <div class="card"><div class="card-h"><h3>Availability and prices, day by day</h3><span>${[14, 30, 60, 90].map(n => `<button class="btn sm ${n === sendDays ? 'pri' : 'ghost'}" data-sd="${n}">${n} days</button>`).join(' ')}</span></div>
-        <p class="small muted" style="margin-bottom:10px">Each bedroom is sold as the Spa Break for 2 sharing: the price shown is per room per night for one night (and for two nights). Prices for 3 to 5 nights are in the request below. ${c.markupPct ? 'Includes ' + c.markupPct + '% above the website price.' : 'Same as the website price.'}</p>
+        <p class="small muted" style="margin-bottom:10px">Each bedroom is sold as the Spa Break for 2 sharing: the price shown is per room per night for one night (and for two nights). Prices for 3 to 5 nights are in the request below. Prices come from the Prices tab; where it’s blank, ${c.markupPct ? c.markupPct + '% above the website price' : 'the website price'}.</p>
         <div style="overflow-x:auto"><table class="tbl ch-grid"><thead><tr><th>Night of</th>${cols.map(x => `<th>${esc(rn(x.ours))}<div class="small muted">Beds24 ${esc(String(x.roomId))}</div></th>`).join('')}</tr></thead>
         <tbody>${Array.from({ length: cal.ahead }, (_, i) => `<tr><td class="tnum"><b>${fd(cols[0] ? cols[0].days[i].day.from : E.addD(t, i))}</b></td>${cols.map(x => cell(x.days[i])).join('')}</tr>`).join('')}</tbody></table></div></div>
       <div class="card"><div class="card-h"><h3>Exactly what’s sent</h3><button class="btn sm" id="chCopy">Copy</button></div><p class="small muted" style="margin-bottom:8px">The request to Beds24 (POST /inventory/rooms/calendar): one entry per room, with days that have the same values joined into date ranges.</p><pre class="ch-pre" id="chBody">${esc(JSON.stringify(cal.body, null, 1))}</pre></div>
