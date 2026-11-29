@@ -317,6 +317,8 @@ a.btn.pri{color:#fff}
 .modal{max-height:92vh;min-height:0}
 .m-h{flex:none;border-bottom:1px solid var(--line);padding-bottom:12px}
 .m-b{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-top:16px;padding-bottom:22px}
+/* children of a scrolling window body never shrink (a table wrapper with overflow collapsed to 0 height: Usual working week, 2026-11-29) */
+.m-b>*{flex-shrink:0}
 .m-f{position:static;flex:none}
 @media (max-width:700px){.ov{padding:0;align-items:stretch}.modal{max-height:100dvh;height:100dvh;border-radius:0}}
 .tl-mv{position:absolute;top:3px;right:3px;width:24px;height:24px;border-radius:6px;background:rgba(255,255,255,.88);color:var(--ink);font-size:13px;font-weight:700;display:grid;place-items:center;opacity:.85}
