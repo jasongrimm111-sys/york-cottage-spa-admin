@@ -1384,3 +1384,6 @@ button:has(> .cflag){position:relative;overflow:visible}
 .ch-grid td,.ch-grid th{white-space:nowrap;vertical-align:top}.ch-grid td b{display:block;font-size:13px}.ch-grid td span{display:block;font-size:12px;color:var(--muted)}.ch-grid td i{display:block;font-size:11px;font-style:normal;color:#9a6a1f}
 .ch-ok b{color:var(--ok,#4f7a5a)}.ch-no b{color:var(--muted)}.ch-no{background:#faf7f2}
 .ch-pre{max-height:360px;overflow:auto;background:#f6f1e9;border:1px solid var(--line);border-radius:10px;padding:12px;font:12px/1.45 ui-monospace,Consolas,monospace;white-space:pre}
+
+/* email templates: picture picker (2026-11-29) */
+.tpl-pics{display:flex;flex-wrap:wrap;gap:6px}.tpl-pic{width:64px;height:44px;padding:0;border:2px solid transparent;border-radius:8px;overflow:hidden;background:var(--line);cursor:pointer;font:600 12px var(--sans);color:var(--muted)}.tpl-pic img{width:100%;height:100%;object-fit:cover;display:block}.tpl-pic.on{border-color:var(--clay);box-shadow:0 0 0 2px color-mix(in srgb,var(--clay) 30%,transparent)}
