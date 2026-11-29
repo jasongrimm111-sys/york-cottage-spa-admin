@@ -1,4 +1,4 @@
-/* Team and set-up screens: Staff, Rota, a therapist's day, Treatments, Spa & sessions, Rooms, Booking types, Date prices. */
+/* Team and set-up screens: Staff, Rota, a therapist's day, Treatments, Hours & sessions, Rooms, Booking types, Date prices. */
 (function () {
   const A = window.YCA, E = window.YCEngine, St = window.YCStore;
   const { $, $$, esc, gbp, fd, fdy, today, uid, DAYS, DAYS_L, PCOL } = A;
@@ -457,7 +457,7 @@
     if (tab === 'capacity') body = `<div class="card" style="max-width:720px"><div class="card-h"><h3>Spa capacity</h3><button class="btn pri" id="saveCap">Save</button></div>
       <div class="row r2">${A.f.num('capacity', 'Most people in the spa at once (normal bookings)', cfg.spa.capacity, { hint: 'Day Spa, Spa Access and spa breaks share this' })}${A.f.num('changeover', 'Changeover overlap allowed (minutes)', cfg.spa.changeover || 0, { hint: 'One session leaving as the next arrives' })}</div>
       <div class="note" style="margin-top:12px">The Whole House, spa days and spa breaks of ${cfg.products.break.exclusiveFrom || 6}+ guests, and smaller ones booked “just for us”, have the spa to themselves. They can go above this number, but only when nobody else is booked in the spa then, and nothing else can be booked alongside them.</div></div>`;
-    return { html: `<div class="vh"><div><div class="eyebrow">Set-up</div><h1>Spa & sessions</h1></div></div>${T}${body}`, wire: el => wireSpa(el, tab) };
+    return { html: `<div class="vh"><div><div class="eyebrow">Set-up</div><h1>Hours & sessions</h1><p>When the house and spa are open, closures, the sessions day guests book, treatment hours, food service and how many the spa holds.</p></div></div>${T}${body}`, wire: el => wireSpa(el, tab) };
   };
   const scopeName = (cfg, s) => s === 'all' ? 'Everything' : s === 'spa' ? 'Spa' : s === 'rooms' ? 'All bedrooms' : s === 'treatments' ? 'Treatments' : s.startsWith('product:') ? A.pname(s.slice(8)) : s.startsWith('room:') ? (cfg.rooms.find(r => r.id === s.slice(5)) || {}).name || s : s.startsWith('troom:') ? (cfg.treatRooms.find(r => r.id === s.slice(6)) || {}).name || s : s;
   function wireSpa(el, tab) {
