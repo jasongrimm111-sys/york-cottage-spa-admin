@@ -34,12 +34,16 @@
       <div class="card" style="max-width:900px"><div class="card-h"><h3>Prices and money</h3></div>
         <div class="row r3">${A.f.sel('paidBy', 'Who takes the payment', c.paidBy || 'site', [['site', 'The site (e.g. Booking.com Payments)'], ['us', 'Us, at the spa or by link']])}${A.f.num('daysAhead', 'Sell how far ahead (days)', c.daysAhead || 365)}</div>
         <p class="small muted" style="margin-top:8px">Prices are set in the <a href="#/channels/prices">Prices tab</a>, for each room type and the whole house. They go out as price 1 for one night, price 2 for two nights, and so on up to 5 (set Beds24 to use price N for N-night stays). Rooms are only sold on nights a spa break runs (Sunday to Thursday).</p></div>
+      ${(() => { const hr = window.YCEngine.channelHouseRule(cfg, c), h = cfg.products.house || {}, D = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+        return `<div class="card" style="max-width:900px"><div class="card-h"><h3>Whole house on the booking sites</h3></div>
+        <div class="row r2">${A.f.days('houseMust', 'Stays must include these nights', hr.must)}${A.f.num('houseMinN', 'Minimum nights', hr.minN)}</div>
+        <p class="small muted" style="margin-top:8px">Sent to Beds24 as a minimum stay for each arrival day, so every stay covers these nights (for Friday and Saturday: arrive Monday 6+ nights, Tuesday 5+, … Friday 2+). Days no stay could start on get no arrivals. The website uses ${(h.mustInclude || []).length ? (h.mustInclude || []).map(w => D[w]).join(' and ') + ' nights' : 'no set nights'}, ${h.minN || 2} nights minimum (Set-up → Booking types).</p></div>`; })()}
       <div class="card" style="max-width:900px"><div class="card-h"><h3>Setting up Beds24 (once)</h3></div>
         <ol class="steps-list"><li>Open a Beds24 account, add York Cottage as a property and a room for each bedroom (quantity 1) plus one for the whole house.</li><li>Connect Booking.com and the other sites to Beds24 from each site’s own extranet.</li><li>In Beds24, Settings → Apps &amp; Integrations → API, make an invite code with the scopes bookings, bookings-personal, inventory and properties.</li><li>Give the invite code to Grimmitt Games, who turn it into the key the sync uses (it’s stored as a secret, never in these settings).</li><li>Fill in the property and room IDs above, choose Live, and switch on.</li></ol></div>`;
     return { html, wire: el => {
       $('#chSave', el).onclick = () => { const x = A.read(el); c.on = x.on === '1'; c.test = x.test === '1'; c.propertyId = String(x.propertyId || '').trim(); delete c.markupPct; c.paidBy = x.paidBy; c.daysAhead = Math.max(30, Math.min(540, +x.daysAhead || 365));
         // keep the room type list (with the Beds24 IDs typed above)
-        c.types = types.map(t => ({ ...t, roomId: $('[data-tid="' + t.id + '"]', el).value.trim() })); c.typesV = 2; delete c.rooms; c.houseRoomId = $('#chHouse', el).value.trim();
+        c.types = types.map(t => ({ ...t, roomId: $('[data-tid="' + t.id + '"]', el).value.trim() })); c.typesV = 2; delete c.rooms; c.houseRoomId = $('#chHouse', el).value.trim(); c.houseMust = (x.houseMust || []).map(Number).sort(); c.houseMinN = Math.max(1, Math.min(30, +x.houseMinN || 2));
         A.change('cfg', null, 'Booking sites settings saved'); A.toast('Saved'); };
       // add / edit / remove room types (saved straight away, keeping any IDs typed above)
       const keepIds = () => types.map(t => ({ ...t, roomId: ($('[data-tid="' + t.id + '"]', el) || {}).value?.trim() ?? t.roomId }));

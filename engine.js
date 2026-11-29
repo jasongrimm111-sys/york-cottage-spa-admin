@@ -402,11 +402,13 @@
   // can the whole house start on this day (for the check-in calendar)?
   // the whole house must include certain nights (user 2026-11-28: Friday and Saturday), extra nights either side
   const DAYN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-  E.houseNightsOK = (cfg, date, n) => { const m = (cfg.products.house || {}).mustInclude || []; if (!m.length) return true;
+  E.houseNightsOK = (cfg, date, n, must) => { const m = must || (cfg.products.house || {}).mustInclude || []; if (!m.length) return true;
     const ds = Array.from({ length: n }, (_, i) => dow(addD(date, i))); return m.every(w => ds.includes(w)); };
   E.houseRule = cfg => { const m = (cfg.products.house || {}).mustInclude || []; return m.length ? `Stays must include ${m.map(w => DAYN[w]).join(' and ')} night${m.length > 1 ? 's' : ''}` : ''; };
   // the fewest nights a whole-house stay starting on this date can have
-  E.houseMinNights = (cfg, date) => { const p = cfg.products.house; for (let n = p.minN || 1; n <= (p.maxN || 30); n++) if (E.houseNightsOK(cfg, date, n)) return n; return 0; };
+  E.houseMinNights = (cfg, date, must, minN) => { const p = cfg.products.house; for (let n = minN || p.minN || 1; n <= (p.maxN || 30); n++) if (E.houseNightsOK(cfg, date, n, must)) return n; return 0; };
+  // the whole house on the booking sites: its own must-include nights and minimum stay, or the website's
+  E.channelHouseRule = (cfg, C) => { const h = (cfg.products || {}).house || {}; return { must: Array.isArray((C || {}).houseMust) ? C.houseMust.map(Number) : (h.mustInclude || []), minN: +((C || {}).houseMinN) || +h.minN || 2 }; };
   E.houseStartOK = (cfg, ix, date, q = {}) => { const n = E.houseMinNights(cfg, date); return !!n && E.dateCheck(cfg, ix, { ...q, product: 'house', date, nights: n }).ok; };
 
   // ---------- therapists ----------
@@ -963,7 +965,7 @@
         const tier = tierOf('house', d), pick = E.channelTablePick(C, 'house', tier, dow(d)), tp = pick && pick.v, hp1 = tp || Math.round((+E.unitPrice(cfg, 'house', d) || 0) * up), hx = E.channelExtraPct(C, 'house');
         // the house must include Friday and Saturday nights (as the website): each arrival day gets the minimum stay that reaches
         // past them (Mon 6, Tue 5 ... Fri 2, Sun 7); a day no stay can start on that way (Saturday) gets no arrivals
-        const hmin = E.houseMinNights(cfg, d), hday = { from: d, to: d, numAvail: why ? 0 : 1, price1: hp1, minStay: hmin || +house.minN || 2 };
+        const hr = E.channelHouseRule(cfg, C), hmin = E.houseMinNights(cfg, d, hr.must, hr.minN), hday = { from: d, to: d, numAvail: why ? 0 : 1, price1: hp1, minStay: hmin || hr.minN };
         if (!hmin) hday.override = 'noCheckIn';
         if (hx != null) for (let k = 2; k <= 5; k++) hday['price' + k] = E.extraNightPrice(hp1, k, hx);
         days2.push({ day: hday, why, tier, fromTable: !!tp, band: pick && pick.k }); }
