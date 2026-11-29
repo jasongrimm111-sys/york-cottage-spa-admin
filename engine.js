@@ -824,10 +824,18 @@
   E.unitPrice = (cfg, product, date, nights, sessionId) => {
     const p = cfg.products[product], r = E.rate(cfg, product, date), ses = sessionId && E.session(cfg, sessionId);
     if (ses && ses.price != null && p.kind !== 'house' && !p.priceN) return +ses.price + (r && r.price != null ? r.price - p.price : 0);
-    if (p.kind === 'house') return r && r.night != null ? r.night : p.night;
+    // the whole house: the main price on its must-include nights (Fri, Sat), the extra-night price on the others (user 2026-11-29)
+    if (p.kind === 'house') return r && r.night != null ? r.night : E.houseExtraNight(p, date) ? +p.nightOther : p.night;
     if (p.priceN) { const pn = r && r.priceN && r.priceN[nights] != null ? r.priceN[nights] : p.priceN[nights]; if (pn != null) return pn; const k = Object.keys(p.priceN).map(Number).sort((a, z) => a - z)[0]; return k ? Math.round(p.priceN[k] / k * (nights || k)) : 0; }   // nights it isn't sold for: per-night share, never 'undefined'
     return r && r.price != null ? r.price : p.price;
   };
+  E.houseExtraNight = (p, date) => p.nightOther != null && p.nightOther !== '' && !!date && (p.mustInclude || []).length > 0 && !p.mustInclude.includes(dow(date));
+  // the whole house's price lines: main nights and extra nights separately when they differ
+  E.houseLines = (cfg, b) => { const p = cfg.products[b.product], n = b.nights || 0, g = {};
+    for (let i = 0; i < n; i++) { const d = addD(b.date, i), u = E.unitPrice(cfg, b.product, d), x = E.houseExtraNight(p, d) && !(E.rate(cfg, b.product, d) || {}).night ? 'x' : 'm', key = x + u; (g[key] = g[key] || { x, u, n: 0 }).n++; }
+    const parts = Object.values(g).sort((a, z) => (a.x > z.x) - (a.x < z.x));
+    if (parts.length <= 1) return [{ k: 'base', label: `${p.name} · ${n} night${n === 1 ? '' : 's'}`, amount: parts.reduce((a, q) => a + q.u * q.n, 0) }];
+    return parts.map((q, i) => ({ k: i ? 'base2' : 'base', label: `${i ? 'Extra nights' : p.name} · ${q.n} night${q.n === 1 ? '' : 's'} × £${q.u.toLocaleString('en-GB')}`, amount: q.u * q.n })); };
   // the booking's own price lines (not the house, treatments or extras)
   E.baseLines = (cfg, b) => {
     const p = cfg.products[b.product], g = b.guests || 1, n = b.nights || 0, cg = E.chargedGuests(cfg, b), out = [];
@@ -843,8 +851,7 @@
     const p = cfg.products[b.product]; if (!p) return null;
     const lines = [], g = b.guests || 1, n = b.nights || 0;
     if (p.kind === 'house') {
-      let sum = 0; for (let i = 0; i < n; i++) sum += E.unitPrice(cfg, 'house', addD(b.date, i));
-      lines.push({ k: 'base', label: `${p.name} · ${n} night${n === 1 ? '' : 's'}`, amount: sum });
+      lines.push(...E.houseLines(cfg, b));
     } else lines.push(...E.baseLines(cfg, b));
     if (b.breakfast && p.breakfast) lines.push({ k: 'bfast', label: `Breakfast · ${g} × ${n} morning${n === 1 ? '' : 's'}`, amount: cfg.breakfastPrice * g * n });
     let tsum = 0, off = 0;
@@ -857,7 +864,7 @@
     if (off) offers.push({ k: 'headoff', label: `Head spa ${cfg.rules.headSpaOff}% off`, d: Math.round(off * 100) / 100 });
     const gd = E.groupOff(cfg, b); if (gd) offers.push({ k: 'group', label: `Group discount · ${gd.from}+ guests, ${gd.pct}% off`, d: gd.amount });
     if (b.promo && +b.promo.value) {
-      const base = lines.filter(l => b.promo.on === 'all' || (b.promo.on === 'treat' ? l.k === 'treat' : l.k === 'base')).reduce((a, l) => a + l.amount, 0);
+      const base = lines.filter(l => b.promo.on === 'all' || (b.promo.on === 'treat' ? l.k === 'treat' : (l.k === 'base' || l.k === 'base2'))).reduce((a, l) => a + l.amount, 0);
       const d = Math.min(base, b.promo.type === 'pct' ? Math.round(base * b.promo.value) / 100 : +b.promo.value);
       if (d > 0) offers.push({ k: 'promo', label: `Code ${b.promo.code}` + (b.promo.type === 'pct' ? ` (${b.promo.value}% off)` : ''), d });
     }
@@ -917,7 +924,7 @@
         const busy = ((ix.rooms || {})[d] || []).length > 0 || !!(ix.house || {})[d], spaBusy = Object.keys((ix.spa || {})[d] || {}).length > 0;
         const closed = E.closedAllDay(cfg, d, ['rooms', 'product:house']);
         const why = house.active === false ? 'Whole house switched off' : (ix.house || {})[d] ? 'Booked' : busy ? 'Bedrooms booked' : spaBusy ? 'Spa booked that day' : closed ? 'Closed' : '';
-        days2.push({ day: { from: d, to: d, numAvail: why ? 0 : 1, price1: Math.round((+house.night || 0) * up), minStay: +house.minN || 2 }, why }); }
+        days2.push({ day: { from: d, to: d, numAvail: why ? 0 : 1, price1: Math.round((+E.unitPrice(cfg, 'house', d) || 0) * up), minStay: +house.minN || 2 }, why }); }
       houseCal = { ours: 'house', roomId: +C.houseRoomId || C.houseRoomId, days: days2 }; }
     // the request body Beds24 receives: one entry per room, days with the same values joined into ranges
     const merge = list => { const out = []; for (const { day } of list) { const p = out[out.length - 1]; if (p) { const { from: a, to: b, ...pv } = p, { from: c, to: d, ...v } = day; if (JSON.stringify(pv) === JSON.stringify(v) && addD(b, 1) === c) { p.to = d; continue; } } out.push({ ...day }); } return out; };

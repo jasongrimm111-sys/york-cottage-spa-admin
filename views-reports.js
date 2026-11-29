@@ -68,7 +68,7 @@
     const fill = prods.filter(k => cfg.products[k].kind === 'session').map(k => { let cap = 0, used = 0; dl.forEach(d => { if (!E.hours(cfg, d) || E.closedAllDay(cfg, d, ['spa', 'product:' + k])) return; cfg.sessions.filter(s => s.product === k && s.active !== false && (!s.days || s.days.includes(E.dow(d)))).forEach(s => cap += s.cap); }); used = live.filter(b => b.product === k).reduce((a, b) => a + b.guests, 0); return [cfg.products[k].name, pct(used, cap), k, used, cap]; });
     // rooms
     const roomsN = cfg.rooms.filter(r => r.active !== false).length; let roomNights = 0, roomRev = 0;
-    DB.bookings.filter(b => E.live(b) && b.nights).forEach(b => { const ns = E.nightsOf(b), inside = ns.filter(n => n >= from && n <= to).length; if (!inside) return; const rn = b.product === 'house' ? roomsN : (b.rooms || []).length; roomNights += rn * inside; const base = ((b.quote || {}).lines || []).filter(l => l.k === 'base').reduce((a, l) => a + l.amount, 0); roomRev += base * inside / ns.length; });
+    DB.bookings.filter(b => E.live(b) && b.nights).forEach(b => { const ns = E.nightsOf(b), inside = ns.filter(n => n >= from && n <= to).length; if (!inside) return; const rn = b.product === 'house' ? roomsN : (b.rooms || []).length; roomNights += rn * inside; const base = ((b.quote || {}).lines || []).filter(l => l.k === 'base' || l.k === 'base2').reduce((a, l) => a + l.amount, 0); roomRev += base * inside / ns.length; });
     const availRN = roomsN * dl.filter(d => !E.closedAllDay(cfg, d, ['rooms'])).length;
     // treatments
     const items = live.flatMap(b => (b.items || []).map(i => ({ ...i, b })));
