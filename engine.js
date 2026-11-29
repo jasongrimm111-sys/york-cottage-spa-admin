@@ -939,6 +939,8 @@
     C = C || {}; const ahead = Math.min(540, days || +C.daysAhead || 365), ix = E.index(cfg, bookings || []), brk = (cfg.products || {}).break || {}, house = (cfg.products || {}).house || {};
     now = now || Date.now();
     const up = 1 + (+C.markupPct || 0) / 100, perNight = k => brk.priceN && brk.priceN[k] ? Math.round(2 * brk.priceN[k] / k * up) : null;
+    // the same notice as the website (days ahead × 24 must reach it), unless the booking sites have their own
+    const noticeH = (C.noticeHours != null && C.noticeHours !== '') ? +C.noticeHours : +((cfg.rules || {}).minNoticeHours || 0), tooSoon = d => between(today, d) * 24 < noticeH;
     const tierOf = (product, d) => E.channelTier(E.hoursUntil(d, (E.stayTimes(cfg, product, d, 1) || {}).checkIn, now));
     const brkNights = new Set(Object.values(brk.arriveDays || {}).flat()), start1 = new Set((brk.arriveDays || {})['1'] || []);
     const rooms = [];
@@ -948,7 +950,7 @@
         const houseTaken = !!(ix.house || {})[d], taken = (ix.rooms || {})[d] || [];
         // a whole building (block) is free only when every bedroom in it is
         const nFree = ty.rooms.filter(r => !taken.includes(r) && !E.closedAllDay(cfg, d, ['room:' + r])).length, free = ty.block ? (nFree === ty.rooms.length ? 1 : 0) : nFree, closed = E.closedAllDay(cfg, d, ['rooms', 'product:break']);
-        const why = brk.active === false ? 'Spa breaks switched off' : houseTaken ? 'Whole house booked' : closed ? 'Closed' : !brkNights.has(w) ? 'Not a spa break night (Fri/Sat)' : !free ? (ty.block ? (nFree ? 'A bedroom is booked' : 'All booked') : 'All booked') : '';
+        const why = tooSoon(d) ? `Too soon (${noticeH} hours’ notice)` : brk.active === false ? 'Spa breaks switched off' : houseTaken ? 'Whole house booked' : closed ? 'Closed' : !brkNights.has(w) ? 'Not a spa break night (Fri/Sat)' : !free ? (ty.block ? (nFree ? 'A bedroom is booked' : 'All booked') : 'All booked') : '';
         const day = { from: d, to: d, numAvail: why ? 0 : free }, tier = tierOf('break', d), pick = E.channelTablePick(C, ours, tier, w), tp = pick && pick.v;
         // a table price is the 1-night price; longer stays keep the website's discount for more nights
         const mult = ty.block ? ty.rooms.length : 1, xp = E.channelExtraPct(C, ours), p1 = tp || (perNight(1) || 0) * mult;
@@ -963,7 +965,7 @@
         const ht = E.stayTimes(cfg, 'house', d, 1) || {}, busy = ((ix.rooms || {})[d] || []).length > 0 || !!(ix.house || {})[d];
         const spaBusy = E.spaLoad(ix, d, Math.max(0, T(ht.checkIn || '16:00') - 120), 1440, (cfg.spa || {}).changeover || 0).any || E.spaLoad(ix, addD(d, 1), 0, T(ht.checkOut || '11:00') + 60, (cfg.spa || {}).changeover || 0).any;
         const closed = E.closedAllDay(cfg, d, ['rooms', 'product:house']);
-        const why = house.active === false ? 'Whole house switched off' : (ix.house || {})[d] ? 'Booked' : busy ? 'Bedrooms booked' : spaBusy ? 'Spa booked during the stay' : closed ? 'Closed' : '';
+        const why = tooSoon(d) ? `Too soon (${noticeH} hours’ notice)` : house.active === false ? 'Whole house switched off' : (ix.house || {})[d] ? 'Booked' : busy ? 'Bedrooms booked' : spaBusy ? 'Spa booked during the stay' : closed ? 'Closed' : '';
         const tier = tierOf('house', d), pick = E.channelTablePick(C, 'house', tier, dow(d)), tp = pick && pick.v, hp1 = tp || Math.round((+E.unitPrice(cfg, 'house', d) || 0) * up), hx = E.channelExtraPct(C, 'house');
         // the house must include Friday and Saturday nights (as the website): each arrival day gets the minimum stay that reaches
         // past them (Mon 6, Tue 5 ... Fri 2, Sun 7); a day no stay can start on that way (Saturday) gets no arrivals
