@@ -1445,3 +1445,32 @@ button:has(> .cflag){position:relative;overflow:visible}
 .search-res a{align-items:center;gap:14px}.search-res a>span:first-child{min-width:0}
 .search-res .badge{flex:none;align-self:center;white-space:nowrap;height:auto;line-height:1.4}
 @media (max-width:860px){.search-res{position:fixed;left:12px;right:12px;width:auto;max-width:none;top:64px}}
+
+/* create/edit booking: Each guest and Price, tidied (2026-11-29) */
+.gcard-one{padding:16px 18px}
+.gcard-h{gap:10px;margin-bottom:0}.gcard-h .gname{flex:1 1 220px;max-width:none}.gcard-h .groom{flex:0 0 170px;width:170px}
+.gsec{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.gsec-l{display:block;font-size:11.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
+.gsec-row{margin:0}.ginc{display:block;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:14px}
+.gx{margin-top:12px}.gx .xlist{margin:0 0 8px;max-width:none}.gx-add{max-width:460px}
+.gtab.bad b{background:var(--bad);color:#fff}
+.sched{gap:8px;margin-top:0}
+.sched .trow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.sched .trow.clash{border-color:var(--bad);background:var(--bad-bg)}
+.sched .trow-n{flex:1 1 200px;min-width:0;display:flex;flex-direction:column}.sched .trow-n b{font-size:14px;line-height:1.3}.sched .trow-n small{color:var(--muted);font-size:12px}
+.sched .trow>select.inp{flex:0 0 auto;min-width:0}
+.sched .trow>[data-fld=date]{width:118px}.sched .trow>[data-fld=start]{width:88px}.sched .trow>[data-fld=staff]{width:150px}.sched .trow>[data-fld=troom]{width:160px}
+.sched .trow-warn{flex:1 1 100%;font-size:12.5px;font-weight:600;color:var(--bad)}
+.gnav{display:flex;justify-content:space-between;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.ev-tbl th{font-size:11px}.ev-tbl td{vertical-align:top}.ev-tbl .ev-g{font-weight:600;white-space:nowrap}.ev-tbl .ev-s{color:var(--muted);font-size:13px;white-space:nowrap}
+.replan{margin-top:14px;padding-top:14px;border-top:1px solid var(--line);display:grid;gap:6px}.replan-c{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.igroup{display:flex}.igroup>.inp{border-radius:10px 0 0 10px;min-width:0;flex:1}.igroup>.btn{border-radius:0 10px 10px 0;margin-left:-1px;min-height:42px}
+.igroup>.ig-unit{flex:0 0 64px;width:64px}.igroup>.ig-unit+.inp{border-radius:0 10px 10px 0;margin-left:-1px}
+.price-sec{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}.price-sec>span small{font-weight:400;margin-left:6px}
+.ao-row{display:flex;gap:8px;align-items:center;margin-bottom:8px}.ao-row>.inp{flex:1}.ao-amt{flex:0 0 140px;width:140px}
+.ov-row{display:grid;grid-template-columns:minmax(0,220px) 1fr;gap:14px;align-items:end}.ov-row p{margin:0 0 10px}
+@media (max-width:700px){.ov-row{grid-template-columns:1fr}.gcard-h .groom{flex:1 1 100%;width:auto}.sched .trow>select.inp{flex:1 1 40%;width:auto}}
+.sched .trow{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px 8px}.sched .trow-n{grid-column:1/-1;flex-direction:row;align-items:baseline;gap:8px}
+.sched .trow>select.inp,.sched .trow>[data-fld]{width:auto!important;min-width:0}.sched .trow-warn{grid-column:1/-1}
+.sched .trow{grid-template-columns:repeat(var(--n,4),minmax(0,1fr))}
+@media (max-width:700px){.sched .trow{grid-template-columns:repeat(2,minmax(0,1fr))}}

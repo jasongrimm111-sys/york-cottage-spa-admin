@@ -858,7 +858,7 @@
     if (b.breakfast && p.breakfast) lines.push({ k: 'bfast', label: `Breakfast · ${g} × ${n} morning${n === 1 ? '' : 's'}`, amount: cfg.breakfastPrice * g * n });
     let tsum = 0, off = 0;
     E.extraCharges(cfg, b).forEach(c => { const t = E.tr(cfg, c.tid); tsum += c.price; if (t.head && p.kind !== 'treat') off += c.price * cfg.rules.headSpaOff / 100; });
-    (b.addOns || []).forEach(a => lines.push({ k: 'addon', label: a.label, amount: +a.amount || 0 }));
+    (b.addOns || []).filter(a => String(a.label || '').trim() || +a.amount).forEach(a => lines.push({ k: 'addon', label: String(a.label || '').trim() || 'Extra charge', amount: +a.amount || 0 }));   // blank rows aren't charges
     if (tsum) lines.push({ k: 'treat', label: 'Treatments', amount: tsum });
     // only one discount per booking: the head spa offer, a discount code or a staff discount, whichever saves most (user 2026-11-27)
     let total = lines.reduce((a, l) => a + l.amount, 0);
