@@ -915,7 +915,7 @@
   // the table price and the band it came from ({v, k}), or null
   E.channelTablePick = (C, unit, tier, w) => { const t = ((C || {}).prices || {})[unit]; if (!t) return null; const ks = E.CH_TIERS.map(x => x[0]);
     if (t.off) return { v: null, k: tier, stop: 'Not sold (switched off in Prices)' };
-    for (const k of ks.slice(ks.indexOf(tier))) { const v = (t[k] || [])[w]; if (v === 'x') return { v: null, k, stop: 'Not sold (Prices tab)' }; if (v != null && v !== '' && +v > 0) return { v: +v, k }; } return null; };
+    const v = (t[tier] || [])[w]; if (v === 'x') return { v: null, k: tier, stop: 'Not sold (Prices tab)' }; if (v != null && v !== '' && +v > 0) return { v: +v, k: tier }; return null; };   // blank = the website price
   E.channelTablePrice = (C, unit, tier, w) => { const p = E.channelTablePick(C, unit, tier, w); return p ? p.v : null; };
   // room types on the booking sites: C.types [{id, name, rooms:[our room ids], roomId: Beds24 room}], or grouped by bed,
   // en-suite and building until they're set
