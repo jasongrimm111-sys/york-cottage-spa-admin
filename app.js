@@ -172,7 +172,7 @@
 
   // ---------- saving ----------
   // change(part, b, what): marks the data changed, logs it, and saves
-  A.change = (part, b, what, ref) => { if (what) St.audit(what, ref || (b && b.ref)); St.touch(part, b); };
+  A.change = (part, b, what, ref) => { A.unsaved = null; if (what) St.audit(what, ref || (b && b.ref)); St.touch(part, b); };
 
   // ---------- CSV ----------
   A.csv = (name, rows) => {
@@ -323,7 +323,40 @@
     }
     try { sessionStorage.setItem(TRAIL, JSON.stringify(trail)); } catch (e) {}
   }
+  // ---------- unsaved changes ----------
+  const isSaveBtn = b => b && b.tagName === 'BUTTON' && !b.closest('.ov') && (/^save\b/i.test((b.textContent || '').trim()) || /save$/i.test(b.id || '')) && !/^(saveEnd)$/.test(b.id || '');
+  const saveBtnFor = t => { const v = $('#view'); if (!v || !v.contains(t)) return null; const card = t.closest('.card');
+    const inCard = card ? [...card.querySelectorAll('button')].filter(isSaveBtn) : []; if (inCard.length) return inCard[0];
+    const all = [...v.querySelectorAll('button')].filter(isSaveBtn); return all.length === 1 ? all[0] : null; };
+  const selOf = b => b.id ? '#' + b.id : null;
+  const mark = e => { const t = e.target; if (!t || !t.closest || t.closest('.ov') || isSaveBtn(t)) return; if (t.closest('button') && !t.closest('.chips[data-k]')) return;   // only chips that are form fields
+    const b = saveBtnFor(t); if (b) A.unsaved = { hash: location.hash, sel: selOf(b), text: (b.textContent || '').trim() }; };
+  document.addEventListener('input', mark, true); document.addEventListener('change', mark, true);
+  document.addEventListener('click', e => { if (e.target.closest && e.target.closest('.chip')) mark(e); }, true);
+  A.isUnsaved = () => !!(A.unsaved && A.unsaved.hash === current0()) || !!(A.pageDirty && A.pageDirty());
+  const current0 = () => '#/' + (current || '');
+  addEventListener('beforeunload', e => { if (A.isUnsaved()) { e.preventDefault(); e.returnValue = ''; } });
+  let asking = false;
+  const askLeave = async to => {
+    asking = true;
+    const r = await A.modal({ title: 'Save your changes?', body: '<p>You’ve made changes on this page that aren’t saved yet.</p>', ok: 'Save', cancel: 'Stay on this page',
+      foot: '<button class="btn ghost danger" data-discard>Discard changes</button>', onOpen: (m, close) => { $('[data-discard]', m.parentElement || m).onclick = () => close('discard'); } });
+    asking = false;
+    if (r === 'discard') { A.unsaved = null; if (A.pageDiscard) A.pageDiscard(); A.pageDirty = null; location.hash = to; return; }
+    if (!r) return;
+    // save with the page's own Save button, then go once it has saved
+    const u = A.unsaved, pd = A.pageDirty && A.pageDirty(), sel = (typeof pd === 'string' && pd) || (u && u.sel);
+    const btn = (sel && $(sel)) || [...$$('#view button')].find(b => isSaveBtn(b) && (!u || (b.textContent || '').trim() === u.text));
+    if (!btn) { A.toast('Couldn’t find the Save button: please save, then leave'); return; }
+    btn.click();
+    for (let i = 0; i < 15 && A.isUnsaved(); i++) await new Promise(res => setTimeout(res, 100));
+    if (A.isUnsaved()) { A.toast('Not saved yet: check the page for anything missing'); return; }
+    A.pageDirty = null; location.hash = to; };
   async function route() {
+    // leaving a page with unsaved changes: put the address back and ask first
+    if (current != null && ('#/' + current) !== location.hash && A.isUnsaved() && location.hash.replace(/^#\/?/, '') !== current) {
+      const to = location.hash; history.replaceState(null, '', '#/' + current); if (!asking) askLeave(to); return; }
+    if (current != null && ('#/' + current) !== location.hash) { A.unsaved = null; A.pageDirty = null; A.pageDiscard = null; }
     step(location.hash);
     let h = location.hash.replace(/^#\/?/, '') || A.homeRoute();
     if (!A.canRoute(h.split('?')[0].split('/')[0])) h = A.homeRoute();

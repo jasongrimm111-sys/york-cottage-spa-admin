@@ -126,6 +126,7 @@
       $$('[data-pu]', el).forEach(b => b.onclick = () => { grab(); priceUnit = b.dataset.pu; A.refresh(); });
       if ($('#pAll', el)) $('#pAll', el).onclick = () => { grab(); types.filter(r => !r.block).forEach(r => { if (draft[priceUnit]) draft[r.id] = JSON.parse(JSON.stringify(draft[priceUnit])); else delete draft[r.id]; }); A.toast('Copied to every bedroom type: Save to keep it'); A.refresh(); };
       $('#pClear', el).onclick = () => { delete draft[priceUnit]; A.refresh(); };
+      A.pageDirty = () => JSON.stringify(draft || {}) !== JSON.stringify(c.prices || {}) ? '#pSave' : null; A.pageDiscard = () => { draft = null; };
       $('#pSave', el).onclick = () => { grab(); c.prices = JSON.parse(JSON.stringify(draft)); A.change('cfg', null, 'Booking sites prices saved'); A.toast('Prices saved: the booking sites get them at the next hourly update'); A.refresh(); };
       if ($('#pUndo', el)) $('#pUndo', el).onclick = () => { draft = JSON.parse(JSON.stringify(c.prices || {})); A.refresh(); };
     } };
