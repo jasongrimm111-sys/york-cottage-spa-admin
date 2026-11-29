@@ -54,15 +54,15 @@
     const vouch = (DB.vouchers || []).filter(v => v.status === 'active' && (!v.expires || v.expires >= t)), vLiab = vouch.reduce((a, v) => a + (+v.balance || 0), 0);
 
     // ---- next 14 days ----
-    const next = Array.from({ length: 14 }, (_, i) => E.addD(t, i)).map(d => ({ d, g: live.filter(b => b.date === d).reduce((a, b) => a + (b.guests || 0), 0), r: roomsOn(d), shut: !E.hours(cfg, d) }));
+    const next = Array.from({ length: 14 }, (_, i) => E.addD(t, i)).map(d => { const bs = live.filter(b => b.date === d); return { d, g: bs.reduce((a, b) => a + (b.guests || 0), 0), n: bs.length, tr: bs.reduce((a, b) => a + (b.items || []).length, 0), v: bs.reduce((a, b) => a + qt(b), 0), r: roomsOn(d), shut: !E.hours(cfg, d) }; });
     const gMax = Math.max(4, ...next.map(x => x.g));
     const W = 700, H = 170, P = 26, bw = (W - P) / 14 - 6;
     const chart = `<svg class="chart dash-chart" viewBox="0 0 ${W} ${H + 34}" role="img" aria-label="Guests booked each day for the next 14 days">
       <line x1="${P}" x2="${W}" y1="${H}" y2="${H}" stroke="#e1e0d9"/><text x="${P - 6}" y="14" text-anchor="end">${gMax}</text><text x="${P - 6}" y="${H}" text-anchor="end">0</text>
-      ${next.map((x, i) => { const bh = (H - 18) * x.g / gMax, X = P + 3 + i * (bw + 6); return `<g><title>${nice(x.d)}: ${x.g} guest${x.g === 1 ? '' : 's'} · ${x.r} of ${nRooms} rooms${x.shut ? ' · closed' : ''}</title>
+      ${next.map((x, i) => { const bh = (H - 18) * x.g / gMax, X = P + 3 + i * (bw + 6); return `<g class="day" data-i="${i}" tabindex="0" role="button" aria-label="${nice(x.d)}: ${x.g} guest${x.g === 1 ? '' : 's'}, ${x.n} booking${x.n === 1 ? '' : 's'}, ${x.r} of ${nRooms} rooms${x.shut ? ', closed' : ''}"><rect class="hit" x="${X - 3}" y="0" width="${bw + 6}" height="${H + 34}" fill="transparent"/>
         <rect x="${X}" y="${H - bh}" width="${bw}" height="${Math.max(0, bh)}" rx="4" fill="${x.d === t ? '#2f5d50' : '#7d9b8c'}"/>${x.g ? `<text x="${X + bw / 2}" y="${H - bh - 5}" text-anchor="middle" class="v">${x.g}</text>` : ''}
         <text x="${X + bw / 2}" y="${H + 15}" text-anchor="middle">${x.shut ? '·' : ''}${new Date(x.d + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'narrow' })}</text><text x="${X + bw / 2}" y="${H + 29}" text-anchor="middle">${+x.d.slice(8)}</text></g>`; }).join('')}</svg>`;
-    const strip = `<div class="occ">${next.map(x => `<span title="${nice(x.d)}: ${x.r} of ${nRooms} rooms" style="--o:${Math.min(1, x.r / nRooms)}" class="${x.d === t ? 'on' : ''}"><b>${pct(x.r, nRooms)}%</b></span>`).join('')}</div>`;
+    const strip = `<div class="occ">${next.map((x, i) => `<span data-i="${i}" style="--o:${Math.min(1, x.r / nRooms)}" class="${x.d === t ? 'on' : ''}"><b>${pct(x.r, nRooms)}%</b></span>`).join('')}</div>`;
 
     // ---- last 30 days ----
     const f30 = E.addD(t, -29), made = DB.bookings.filter(b => ymd(b.created) >= f30), madeLive = made.filter(E.live), madeVal = madeLive.reduce((a, b) => a + qt(b), 0);
@@ -101,7 +101,7 @@
       <p class="small muted dash-note">Gift vouchers outstanding: <b>${gbp(vLiab)}</b> across ${vouch.length} voucher${vouch.length === 1 ? '' : 's'} (money already taken for visits still to come). <a href="#/vouchers">Vouchers</a></p>
 
       <h2 class="dash-h">The next two weeks</h2>
-      <div class="card"><div class="card-h"><h3>Guests booked each day</h3><span class="small muted">Today is darker · hover for details</span></div>${chart}
+      <div class="card"><div class="card-h"><h3>Guests booked each day</h3><span class="small muted">Today is darker · point at or tap a day for details</span></div><div class="dash-cw">${chart}<div class="dash-tip" hidden></div></div>
         <div class="card-h" style="margin:18px 0 8px"><h3>Rooms booked each night</h3><span class="small muted">of ${rooms.length} rooms</span></div>${strip}</div>
 
       <h2 class="dash-h">The last 30 days</h2>
@@ -116,6 +116,21 @@
       <div class="card"><div class="card-h"><h3>Latest bookings</h3><a class="small" href="#/bookings">All bookings</a></div>
         <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Booked</th><th>Guest</th><th>What</th><th>Visit</th><th class="r">Value</th><th>Status</th></tr></thead><tbody>
         ${recent.map(b => `<tr><td class="small">${b.created ? fd(ymd(b.created)) : ''}</td><td><a href="#/booking/${esc(b.id)}">${esc(A.cust ? A.cust(b) : '')}</a></td><td>${A.prodDot ? A.prodDot(b.product) + ' ' : ''}${esc(A.pname(b.product))}</td><td>${fd(b.date)}</td><td class="r tnum">${gbp(qt(b))}</td><td><span class="pill ${esc(b.status)}">${esc(String(b.status || '').replace(/^./, c => c.toUpperCase()))}</span></td></tr>`).join('') || '<tr><td colspan="6" class="muted">No bookings yet.</td></tr>'}</tbody></table></div></div>`;
-    return { html };
+    // the day tooltip: guests, bookings, treatments, rooms and value
+    const wire = el => {
+      const cw = el.querySelector('.dash-cw'); if (!cw) return; const tip = cw.querySelector('.dash-tip');
+      const show = (i, anchor) => { const x = next[i]; if (!x) return;
+        el.querySelectorAll('.dash-chart g.day').forEach(g => g.classList.toggle('on', +g.dataset.i === i));
+        tip.innerHTML = `<b>${nice(x.d)}${x.d === t ? ' (today)' : ''}</b>${x.shut ? '<span class="muted">The spa is closed</span>' : ''}<span>Guests <b>${x.g}</b></span><span>Bookings <b>${x.n}</b></span><span>Treatments <b>${x.tr}</b></span><span>Rooms <b>${x.r} of ${nRooms}</b></span><span>Booked value <b>${gbp(x.v)}</b></span>`;
+        tip.hidden = false; const cr = cw.getBoundingClientRect(), ar = anchor.getBoundingClientRect(), left = ar.left - cr.left + ar.width / 2 - tip.offsetWidth / 2;
+        tip.style.left = Math.max(0, Math.min(cr.width - tip.offsetWidth, left)) + 'px'; tip.style.top = Math.max(0, ar.top - cr.top - tip.offsetHeight - 8) + 'px'; };
+      const hide = () => { tip.hidden = true; el.querySelectorAll('.dash-chart g.day.on').forEach(g => g.classList.remove('on')); };
+      el.querySelectorAll('.dash-chart g.day').forEach(g => { const i = +g.dataset.i, bar = g.querySelector('rect:not(.hit)') || g;
+        g.addEventListener('pointerenter', () => show(i, bar)); g.addEventListener('focus', () => show(i, bar)); g.addEventListener('blur', hide);
+        g.addEventListener('click', () => { if (!tip.hidden && g.classList.contains('on')) hide(); else show(i, bar); }); });
+      cw.querySelector('.dash-chart').addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') hide(); });
+      el.querySelectorAll('.occ span[data-i]').forEach(sp => { const i = +sp.dataset.i; sp.addEventListener('pointerenter', () => show(i, sp)); sp.addEventListener('click', () => show(i, sp)); sp.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') hide(); }); });
+    };
+    return { html, wire };
   };
 })();

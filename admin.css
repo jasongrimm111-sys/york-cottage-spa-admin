@@ -1410,3 +1410,7 @@ button:has(> .cflag){position:relative;overflow:visible}
 @media (max-width:700px){.occ{grid-template-columns:repeat(7,minmax(0,1fr))}.team-i{grid-template-columns:10px minmax(0,1fr) 90px}}
 .dash-badge{display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 8px;border-radius:12px;background:#b4513c;color:#fff;font-size:12.5px;font-weight:700}
 .dash-bars .hbar{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"l n" "b b";gap:4px 10px;margin:0 0 12px}.dash-bars .hbar>span:first-child{grid-area:l}.dash-bars .hbar>.bar{grid-area:b}.dash-bars .hbar>span:last-child{grid-area:n}
+.dash-cw{position:relative}.dash-chart g.day{cursor:pointer;outline:none}.dash-chart g.day.on rect:not(.hit){fill:#b4785a}.dash-chart g.day:focus-visible rect.hit{stroke:#2f5d50;stroke-width:2}
+.dash-tip{position:absolute;z-index:5;display:grid;gap:3px;min-width:180px;padding:10px 12px;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 30px rgba(30,40,30,.16);font-size:13px;pointer-events:none}
+.dash-tip>b{font-family:var(--serif);font-size:16px;font-weight:500;margin-bottom:2px}.dash-tip span{display:flex;justify-content:space-between;gap:16px;color:var(--muted)}.dash-tip span b{color:var(--ink)}
+.occ span[data-i]{cursor:pointer}
