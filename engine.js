@@ -961,7 +961,10 @@
         const closed = E.closedAllDay(cfg, d, ['rooms', 'product:house']);
         const why = house.active === false ? 'Whole house switched off' : (ix.house || {})[d] ? 'Booked' : busy ? 'Bedrooms booked' : spaBusy ? 'Spa booked during the stay' : closed ? 'Closed' : '';
         const tier = tierOf('house', d), pick = E.channelTablePick(C, 'house', tier, dow(d)), tp = pick && pick.v, hp1 = tp || Math.round((+E.unitPrice(cfg, 'house', d) || 0) * up), hx = E.channelExtraPct(C, 'house');
-        const hday = { from: d, to: d, numAvail: why ? 0 : 1, price1: hp1, minStay: +house.minN || 2 };
+        // the house must include Friday and Saturday nights (as the website): each arrival day gets the minimum stay that reaches
+        // past them (Mon 6, Tue 5 ... Fri 2, Sun 7); a day no stay can start on that way (Saturday) gets no arrivals
+        const hmin = E.houseMinNights(cfg, d), hday = { from: d, to: d, numAvail: why ? 0 : 1, price1: hp1, minStay: hmin || +house.minN || 2 };
+        if (!hmin) hday.override = 'noCheckIn';
         if (hx != null) for (let k = 2; k <= 5; k++) hday['price' + k] = E.extraNightPrice(hp1, k, hx);
         days2.push({ day: hday, why, tier, fromTable: !!tp, band: pick && pick.k }); }
       houseCal = { ours: 'house', roomId: +C.houseRoomId || C.houseRoomId, days: days2 }; }
