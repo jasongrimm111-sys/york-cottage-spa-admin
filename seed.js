@@ -91,7 +91,11 @@
           if (t.refund) b.payments.push({ id: 'ref' + n, at: b.cancelled.at, amount: -t.refund, method, kind: 'refund', note: 'Refund on cancellation' });
         }
         if (off < 0 && b.status !== 'cancelled') b.arrived = true;
-        b.history.push({ at: created, by: b.source === 'web' ? 'Website' : 'Sample staff', what: 'Booking made' });
+        // some stays come through the booking sites, as Beds24 passes them on (user 2026-11-29)
+        if ((b.product === 'break' || b.product === 'house') && rnd() < .22) { const k = pick(['booking', 'booking', 'airbnb', 'expedia']), nm = { booking: 'Booking.com', airbnb: 'Airbnb', expedia: 'Expedia' }[k];
+          b.source = k; b.channel = { via: 'beds24', name: nm, group: 'D' + n, ids: ['D' + n], apiReference: String(4000000000 + n * 7919), price: b.quote.total, test: false }; b.tags = ['channel']; if (b.status === 'pending') b.status = 'confirmed'; delete b.payLink;
+          b.payments = b.payments.filter(p => p.kind !== 'payment').concat([{ id: 'ch' + n, at: created, amount: b.quote.total, method: nm, kind: 'payment', by: nm, note: 'Collected by ' + nm }]); }
+        b.history.push({ at: created, by: b.channel ? b.channel.name : b.source === 'web' ? 'Website' : 'Sample staff', what: b.channel ? 'Booked on ' + b.channel.name + ' (through Beds24)' : 'Booking made' });
         const ck = email; cust[ck] = cust[ck] || { email, first, last, phone: b.customer.phone, marketing: rnd() < .5, notes: '', tags: [] };
         bookings.push(b); if (E.live(b)) E.addToIndex(cfg, ix, b);
       }
