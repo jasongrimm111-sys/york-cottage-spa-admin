@@ -421,7 +421,7 @@
   // ============ SPA & SESSIONS ============
   V.spa = (tab = 'hours') => {
     const cfg = A.cfg(), t = today();
-    const T = tabs('spa', [['hours', 'Opening hours'], ['closures', 'Closures'], ['sessions', 'Sessions'], ['times', 'Treatment times'], ['food', 'Food service'], ['capacity', 'Capacity']], tab);
+    const T = tabs('spa', [['hours', 'Opening hours'], ['closures', 'Closures'], ['sessions', 'Sessions'], ['times', 'Treatment hours'], ['food', 'Food service'], ['capacity', 'Capacity']], tab);
     let body = '';
     if (tab === 'hours') body = `<div class="card"><div class="card-h"><h3>Usual hours</h3><button class="btn pri" id="saveH">Save</button></div><table class="tbl"><tbody>${[1, 2, 3, 4, 5, 6, 0].map(d => { const h = cfg.hours[d]; return `<tr data-h="${d}"><td style="width:140px"><label class="sw"><input type="checkbox" class="hOn" ${h ? 'checked' : ''}> ${DAYS_L[d]}</label></td><td><input type="time" class="inp hS" value="${h ? h.start : '09:30'}" style="width:130px"> to <input type="time" class="inp hE" value="${h ? h.end : '22:00'}" style="width:130px"></td></tr>`; }).join('')}</tbody></table></div>
       <div class="card"><div class="card-h"><h3>Different hours on a date</h3><button class="btn sm" id="addHO">${A.ic.plus} Add a date</button></div>${Object.keys(cfg.hoursOverride || {}).length ? `<table class="tbl"><tbody>${Object.entries(cfg.hoursOverride).sort().map(([d, h]) => `<tr><td><b>${fdy(d)}</b></td><td>${h ? h.start + '–' + h.end : 'Closed'}</td><td class="r"><button class="btn sm ghost" data-rmho="${d}">Remove</button></td></tr>`).join('')}</tbody></table>` : '<p class="muted">None. Use this for Christmas Eve, New Year’s Eve and so on.</p>'}</div>`;
@@ -429,10 +429,21 @@
       ${(cfg.closures || []).length ? `<table class="tbl"><thead><tr><th>Dates</th><th>What’s closed</th><th>Why</th><th></th></tr></thead><tbody>${cfg.closures.slice().sort((a, b) => b.from.localeCompare(a.from)).map(c => `<tr class="click" data-cl="${c.id}" style="${(c.to || c.from) < t ? 'opacity:.5' : ''}"><td><b>${fd(c.from)}${c.to && c.to !== c.from ? ' – ' + fdy(c.to) : ''}</b>${c.start ? `<br><span class="small">${c.start}–${c.end}</span>` : ''}</td><td>${c.scope.map(s => `<span class="badge">${esc(scopeName(cfg, s))}</span>`).join(' ')}</td><td>${esc(c.reason || '')}</td><td class="r">${A.ic.edit}</td></tr>`).join('')}</tbody></table>` : '<div class="empty"><b>No closures</b></div>'}</div>`;
     if (tab === 'sessions') body = Object.entries(cfg.products).filter(([, p]) => p.kind === 'session' || p.kind === 'private').map(([k, p]) => `<div class="card"><div class="card-h"><h3>${A.prodDot(k)} ${esc(p.name)}</h3><button class="btn sm" data-addses="${k}">${A.ic.plus} Add a session</button></div>
       <table class="tbl"><thead><tr><th>Session</th><th>Times</th><th>Arrive</th><th class="r">Places</th><th>Days</th><th></th></tr></thead><tbody>${cfg.sessions.filter(s => s.product === k).map(s => `<tr class="click" data-ses="${s.id}" style="${s.active === false ? 'opacity:.5' : ''}"><td><b>${esc(s.name)}</b></td><td>${s.start}–${s.end}</td><td>${s.arrive || s.start}</td><td class="r">${s.cap}</td><td>${(s.days || []).length === 7 ? 'Every day' : [1, 2, 3, 4, 5, 6, 0].filter(d => (s.days || []).includes(d)).map(d => DAYS[d]).join(' ')}</td><td class="r">${A.ic.edit}</td></tr>`).join('')}</tbody></table></div>`).join('');
-    if (tab === 'times') { const tt = cfg.treatTimes || { default: {} };
-      body = `<div class="card"><div class="card-h"><h3>When treatments can start</h3><button class="btn pri" id="saveTT">Save</button></div><p class="muted" style="margin-bottom:12px">Guests arrive at 09:30, so the first treatment is usually 10:00. Set the first and last start times; a day can be different.</p>
-        <table class="tbl"><tbody><tr data-tt="default"><td style="width:140px"><b>Every day</b></td><td>First <input type="time" class="inp ttF" value="${(tt.default || {}).first || '10:00'}" style="width:120px"> &nbsp; last <input type="time" class="inp ttL" value="${(tt.default || {}).last || '21:00'}" style="width:120px"></td></tr>
-        ${[1, 2, 3, 4, 5, 6, 0].map(d => `<tr data-tt="${d}"><td>${DAYS_L[d]}</td><td>First <input type="time" class="inp ttF" value="${(tt[d] || {}).first || ''}" style="width:120px"> &nbsp; last <input type="time" class="inp ttL" value="${(tt[d] || {}).last || ''}" style="width:120px"> <span class="small muted">blank = every day’s times</span></td></tr>`).join('')}</tbody></table></div>`; }
+    if (tab === 'times') { const tt = cfg.treatTimes || {}, DD = [[1, 'Monday'], [2, 'Tuesday'], [3, 'Wednesday'], [4, 'Thursday'], [5, 'Friday'], [6, 'Saturday'], [0, 'Sunday']];
+      // each day as it works today: on/off and "finished by" from the treatment hours (or the spa's hours), start times from the start-time rules
+      const day = i => { const th = (cfg.treatHours || {})[i], o = cfg.hours[i], t = { first: '10:00', last: '21:00', ...(tt.default || {}), ...(tt[i] || {}) };
+        return { on: th ? th.on !== false : !!o, first: th && th.from > t.first ? th.from : t.first, last: t.last, until: th ? th.to : (o || {}).end || '22:00', open: o }; };
+      const tp = cfg.products.treat, c2 = i => ((tp || {}).dayHours || {})[i] || { on: true, from: day(i).first, to: day(i).until };
+      body = `<div class="card" style="max-width:900px"><div class="card-h"><h3>Treatment hours</h3><button class="btn pri" id="saveTH">Save</button></div>
+        <p class="muted" style="margin-bottom:12px">When treatments can happen, for every booking: spa days, treatments only, stays and the whole house. Guests arrive at 09:30, so the first treatment is usually 10:00. For example, switch a day off, or start Friday treatments at 14:00 so guests checking in for a stay aren’t offered them straight away. Each treatment’s own earliest and latest start times still apply too.</p>
+        <table class="tbl th-tbl"><thead><tr><th>Day</th><th>Treatments</th><th>First start</th><th>Last start</th><th>Finished by</th><th class="muted small">Spa open</th></tr></thead><tbody>
+        ${DD.map(([i, n]) => { const h = day(i); return `<tr><td><b>${n}</b></td><td>${A.f.sw('on' + i, '', h.on)}</td><td>${A.f.time('first' + i, '', h.first)}</td><td>${A.f.time('last' + i, '', h.last)}</td><td>${A.f.time('until' + i, '', h.until)}</td><td class="small muted">${h.open ? h.open.start + '–' + h.open.end : 'Closed'}</td></tr>`; }).join('')}
+        </tbody></table><p class="small muted" style="margin-top:10px">Times outside the spa’s opening hours are never offered.</p></div>
+        ${tp ? `<div class="card" style="max-width:900px"><div class="card-h"><h3>Treatments only</h3><button class="btn pri" id="saveTO">Save</button></div>
+          <p class="muted" style="margin-bottom:12px">The days and times guests can book treatments without a spa session, inside the treatment hours above. Never on a day the spa is booked exclusively (private spa, group or whole house).</p>
+          <table class="tbl th-tbl"><thead><tr><th>Day</th><th>Treatments only</th><th>From</th><th>Until</th></tr></thead><tbody>
+          ${DD.map(([i, n]) => { const h = c2(i); return `<tr><td><b>${n}</b></td><td>${A.f.sw('to_on' + i, '', h.on !== false)}</td><td>${A.f.time('to_from' + i, '', h.from)}</td><td>${A.f.time('to_to' + i, '', h.to)}</td></tr>`; }).join('')}
+          </tbody></table></div>` : ''}`; }
     if (tab === 'food') body = `<div class="card"><div class="card-h"><h3>Food service</h3><button class="btn sm" id="addSv">${A.ic.plus} Add a service</button></div><p class="muted" style="margin-bottom:12px">On days with food, at least one person is kept free to serve it and can’t be booked for treatments then. Morning and afternoon spa guests eat together, between the sessions. Choose who serves on a given day from the rota.</p>
       <table class="tbl"><thead><tr><th>Service</th><th>Time</th><th>For</th><th class="r">People needed</th><th></th></tr></thead><tbody>${(cfg.services || []).map(sv => `<tr class="click" data-sv="${sv.id}" style="${sv.active === false ? 'opacity:.5' : ''}"><td><b>${esc(sv.name)}</b></td><td>${sv.start}–${sv.end}${Object.keys(sv.byDay || {}).length ? `<br><span class="small muted">${Object.entries(sv.byDay).map(([d, x]) => DAYS[d] + ' ' + x.start + '–' + x.end).join(', ')}</span>` : ''}</td><td>${(sv.products || []).map(k => esc(A.pname(k))).join(', ')}</td><td class="r">${Math.max(1, sv.staff || 1)}</td><td class="r">${A.ic.edit}</td></tr>`).join('')}</tbody></table></div>`;
     if (tab === 'capacity') body = `<div class="card" style="max-width:720px"><div class="card-h"><h3>Spa capacity</h3><button class="btn pri" id="saveCap">Save</button></div>
@@ -485,12 +496,19 @@
       $$('[data-addses]', el).forEach(b => b.onclick = () => edit(null, b.dataset.addses));
       $$('[data-ses]', el).forEach(r => r.onclick = () => edit(cfg.sessions.find(s => s.id === r.dataset.ses)));
     }
-    if (tab === 'times') $('#saveTT', el).onclick = async () => {
-      const tt = { dates: (cfg.treatTimes || {}).dates || {} };
-      $$('[data-tt]', el).forEach(tr => { const f = $('.ttF', tr).value, l = $('.ttL', tr).value; if (f || l) tt[tr.dataset.tt] = { ...(f ? { first: f } : {}), ...(l ? { last: l } : {}) }; });
-      const cfg2 = clone(cfg); cfg2.treatTimes = tt; if (!(await A.handleImpacts(cfg2, 'Changing treatment start times'))) return;
-      cfg.treatTimes = tt; A.change('cfg', null, 'Treatment start times changed'); A.toast('Saved');
-    };
+    if (tab === 'times') {
+      const DD = [1, 2, 3, 4, 5, 6, 0];
+      $('#saveTH', el).onclick = async () => { const v = A.read(el), th = {}, tt = { ...(cfg.treatTimes || {}), dates: (cfg.treatTimes || {}).dates || {} };
+        for (const i of DD) { const f = v['first' + i], l = v['last' + i], u = v['until' + i];
+          if (v['on' + i] && !(f && l && u)) { A.toast('Fill in the times for each day treatments run'); return; }
+          if (v['on' + i] && !(f <= l && l < u)) { A.toast('Each day: first start, then last start, then finished by, in that order'); return; }
+          th[i] = { on: !!v['on' + i], from: f, to: u }; tt[i] = { first: f, last: l }; }
+        const cfg2 = clone(cfg); cfg2.treatHours = th; cfg2.treatTimes = tt; if (!(await A.handleImpacts(cfg2, 'Changing the treatment hours'))) return;
+        cfg.treatHours = th; cfg.treatTimes = tt; A.change('cfg', null, 'Treatment hours saved'); A.toast('Saved'); A.refresh(); };
+      const to = $('#saveTO', el); if (to) to.onclick = async () => { const v = A.read(el), dh = {};
+        for (const i of DD) { if (v['to_on' + i] && v['to_from' + i] >= v['to_to' + i]) { A.toast('“From” must be before “Until”'); return; } dh[i] = { on: !!v['to_on' + i], from: v['to_from' + i], to: v['to_to' + i] }; }
+        const cfg2 = clone(cfg); cfg2.products.treat.dayHours = dh; if (!(await A.handleImpacts(cfg2, 'Changing when treatments only can be booked'))) return; cfg.products.treat.dayHours = dh; A.change('cfg', null, 'Treatments-only days saved'); A.toast('Saved'); A.refresh(); };
+    }
     if (tab === 'food') {
       const edit = async s0 => {
         const s = s0 ? clone(s0) : { id: uid('sv'), name: '', start: '13:00', end: '14:00', products: ['day'], staff: 1, active: true, byDay: {} };

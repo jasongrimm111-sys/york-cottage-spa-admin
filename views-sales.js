@@ -196,7 +196,7 @@
     const cfg = A.cfg(), S = St.S;
     // each tab follows the role: settings, users & roles, data
     const TP = { business: 'settings', rules: 'settings', treathours: 'settings', breaks: 'settings', consult: 'settings', users: null, roles: 'users', connect: 'settings', data: 'data', log: 'settings', grimmitt: 'settings' };
-    const allTabs = [['business', 'Business'], ['rules', 'Booking rules'], ['treathours', 'Treatment hours'], ['breaks', 'Breaks'], ['consult', 'Consultation forms'], ['users', A.can('users') ? 'Users' : 'My account'], ['roles', 'Roles'], ['connect', 'Website & payments'], ['data', 'Backup & data'], ['log', 'Activity log'], ['grimmitt', 'Grimmitt Games']].filter(([k]) => !TP[k] || A.can(TP[k]));
+    const allTabs = [['business', 'Business'], ['rules', 'Booking rules'], ['breaks', 'Breaks'], ['consult', 'Consultation forms'], ['users', A.can('users') ? 'Users' : 'My account'], ['roles', 'Roles'], ['connect', 'Website & payments'], ['data', 'Backup & data'], ['log', 'Activity log'], ['grimmitt', 'Grimmitt Games']].filter(([k]) => !TP[k] || A.can(TP[k]));
     if (!allTabs.some(([k]) => k === tab)) tab = allTabs[0][0];
     const T = tabs('settings', allTabs, tab);
     let body = '', wire = () => {};
@@ -219,7 +219,8 @@
       <div class="row r3" style="margin-top:8px">${A.f.num('groupFrom', '…for this many guests or more', E.groupRates(cfg).from)}${A.f.num('groupPct', '…this much off the booking price (%)', E.groupRates(cfg).pct)}</div><p class="small muted" style="margin-top:6px">Off the booking price only (not extra treatments, breakfast or “just for us”). Only one discount per booking: if a guest also has a code, whichever saves more is used.</p>
       <div class="hr"></div>${A.f.sw('blueLight', 'Offer the Blue Light Card upgrade', r.blueLight)}<p class="small muted" style="margin-top:12px">The booking system always picks the earliest free times. Each booking type can override the “same time” setting. Changes apply to new bookings and re-planned ones; existing times stay as they are.</p></div>`;
       wire = el => $('#rSave', el).onclick = async () => { const v = A.read(el); if (v.minNoticeDays != null) { v.minNoticeHours = (+v.minNoticeDays || 0) * 24; delete v.minNoticeDays; } v.slotStep = +v.slotStep || 30; const cfg2 = clone(cfg); Object.assign(cfg2.rules, v); if (!(await A.handleImpacts(cfg2, 'Changing the booking rules'))) return; Object.assign(cfg.rules, v); [...el.querySelectorAll('#fillOrder [data-sid]')].forEach((li, i) => { const s = cfg.staff.find(x => x.id === li.dataset.sid); if (s) s.priority = i + 1; }); A.change('cfg', null, 'Booking rules saved'); A.toast('Saved'); }; }
-    if (tab === 'treathours') {
+    if (tab === 'treathours') { location.replace('#/spa/times'); return ''; }
+    if (tab === 'treathours_old') {
       const DAYS = [[1, 'Monday'], [2, 'Tuesday'], [3, 'Wednesday'], [4, 'Thursday'], [5, 'Friday'], [6, 'Saturday'], [0, 'Sunday']];
       const cur = i => (cfg.treatHours || {})[i] || { on: !!cfg.hours[i], from: (cfg.hours[i] || {}).start || '10:00', to: (cfg.hours[i] || {}).end || '18:00' };
       body = `<div class="card" style="max-width:820px"><div class="card-h"><h3>Treatment hours</h3><button class="btn pri" id="thSave">Save</button></div>
@@ -319,7 +320,7 @@
         <li><b>The branding</b>York Cottage Spa keeps all rights to its own branding: its name, logo, photos and wording.</li></ul></div>`; }
     if (tab === 'log') { const list = A.DB().audit.slice().reverse().slice(0, 3000); body = `<div class="card flush"><table class="tbl"><thead><tr><th>When</th><th>Who</th><th>What</th></tr></thead><tbody>${list.map(a => `<tr><td class="small">${ft(a.at)}</td><td>${esc(a.by)}</td><td>${esc(a.what)}</td></tr>`).join('')}</tbody></table></div>`; }
     // a list down the side instead of a row of tabs that scrolls sideways (user, 2026-11-26); on phones the list wraps
-    const GROUPS = [['Your spa', ['business', 'rules', 'treathours', 'breaks', 'consult']], ['People', ['users', 'roles']], ['System', ['connect', 'data', 'log', 'grimmitt']]];
+    const GROUPS = [['Your spa', ['business', 'rules', 'breaks', 'consult']], ['People', ['users', 'roles']], ['System', ['connect', 'data', 'log', 'grimmitt']]];
     const side = `<nav class="set-nav" aria-label="Settings">${GROUPS.map(([h, ks]) => { const its = allTabs.filter(([k]) => ks.includes(k)); return its.length ? `<div class="set-h">${h}</div>` + its.map(([k, t]) => `<a href="#/settings/${k}" class="${k === tab ? 'on' : ''}">${t}</a>`).join('') : ''; }).join('')}</nav>`;
     // phones: one dropdown instead of rows of buttons
     const pick = `<label class="set-pick"><span class="small muted">Section</span><select class="inp" onchange="location.hash='#/settings/'+this.value">${allTabs.map(([k, t]) => `<option value="${k}" ${k === tab ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`;

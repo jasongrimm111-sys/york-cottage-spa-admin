@@ -38,7 +38,7 @@
       <p class="muted rl-intro">Treatments run inside the treatment hours, which sit inside opening hours. Treatments only have their own days and times on top.</p>
       ${grid(['Day', 'Spa open', 'Treatments', 'Treatment starts', 'Treatments only'], ORDER.map(d => { const o = cfg.hours[d], h = th[d], tp = ((cfg.products.treat || {}).dayHours || {})[d], t = { first: '00:00', last: '23:59', ...(tt.default || {}), ...(tt[d] || {}) };
         return [`<b>${DAY[d]}</b>`, o ? `${o.start}–${o.end}` : '<span class="muted">Closed</span>', !o ? '—' : h && h.on === false ? '<span class="rl-off">Off</span>' : h ? `${h.from}–${h.to}` : 'Whenever open', o ? `${t.first} to ${t.last}` : '—', !o || !cfg.products.treat ? '—' : tp && tp.on === false ? '<span class="rl-off">Off</span>' : tp ? `${tp.from}–${tp.to}` : 'As treatments']; }))}
-      <p class="rl-links">${link('#/settings/treathours', 'Treatment hours and treatments only')} ${link('#/spa/times', 'Treatment start times')} ${link('#/spa/closures', 'Closures')}</p>
+      <p class="rl-links">${link('#/spa/times', 'Treatment hours and treatments only')} ${link('#/spa/closures', 'Closures')}</p>
       ${(cfg.closures || []).length ? `<p class="small muted">${cfg.closures.length} closure${cfg.closures.length > 1 ? 's' : ''} set (days the spa is shut).</p>` : ''}</section>`);
 
     // ---- booking types ----
