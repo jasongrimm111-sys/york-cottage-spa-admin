@@ -9,6 +9,7 @@
   const when = at => new Date(at).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   const custOf = t => { const cs = A.DB().customers || {}, e = String(t.customer || t.email || '').toLowerCase(); const k = Object.keys(cs).find(x => x.toLowerCase() === e); return k ? { key: k, c: cs[k] } : null; };
   const stateOf = t => t.status === 'closed' ? 'closed' : t.needsReply ? 'reply' : 'waiting';
+  const lastFromGuest = t => { const m = (t.messages || [])[(t.messages || []).length - 1]; return !!m && m.from !== 'staff'; };
   const LABEL = { reply: 'Needs a reply', waiting: 'Waiting for the guest', closed: 'Closed' };
   A.ticketsNeedingReply = () => T().filter(t => stateOf(t) === 'reply');
   let lastLoad = 0;
@@ -35,12 +36,12 @@
     const bk = t.ref ? DB.bookings.find(b => b.ref === t.ref) : null;
     const past = c ? DB.bookings.filter(b => (b.customer || {}).email && b.customer.email.toLowerCase() === c.key.toLowerCase()).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 4) : [];
     return { html: `<div class="vh"><div><div class="eyebrow">${esc(t.id)} · ${esc(t.topic || 'Message')}</div><h1>${esc(t.name || t.email)}</h1><p><span class="sp-state ${st}">${LABEL[st]}</span> · started ${when(t.created)}</p></div>
-        <div class="acts">${st === 'closed' ? '<button class="btn" id="tkOpen">Reopen</button>' : `<button class="btn" id="tkClose">Close ticket</button>${st === 'reply' ? '<button class="btn" id="tkNoReply" title="Mark as handled without replying">No reply needed</button>' : ''}`}</div></div>
+        <div class="acts">${st === 'closed' ? '<button class="btn" id="tkOpen">Reopen</button>' : `<button class="btn" id="tkClose">Close ticket</button>`}</div></div>
       <div class="grid g-side">
         <div>
           <div class="card"><div class="sp-thread">${t.messages.map(m => `<div class="sp-msg ${m.from === 'staff' ? 'staff' : 'guest'}"><div class="sp-who">${m.from === 'staff' ? esc(m.by || 'York Cottage') : esc((t.name || 'Guest').split(' ')[0])} · ${when(m.at)}</div><div class="sp-text">${esc(m.text).replace(/\n/g, '<br>')}</div></div>`).join('')}</div>
-            <div class="sp-reply"><label class="fld"><span>Reply to ${esc((t.name || 'the guest').split(' ')[0])}</span><textarea class="inp" id="tkMsg" rows="5" placeholder="Write your reply…"></textarea></label>
-              <div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap"><button class="btn pri" id="tkSend">Send reply</button><label class="chk"><input type="checkbox" id="tkCloseToo"> Close the ticket too</label><span class="small muted" style="margin-left:auto">${t.email && !/@example\.com$/i.test(t.email) ? 'Emailed to ' + esc(t.email) + ' with a link to reply' : 'Sample contact: no email is sent'}</span></div></div></div>
+            ${st === 'closed' ? `<div class="sp-reply sp-closed">${A.ic.lock || ''}<div><b>This message is closed</b><p class="small muted">Reopen it to reply to ${esc((t.name || 'the guest').split(' ')[0])}.</p></div><button class="btn" id="tkOpen2">Reopen to reply</button></div>` : `<div class="sp-reply"><label class="fld"><span>Reply to ${esc((t.name || 'the guest').split(' ')[0])}</span><textarea class="inp" id="tkMsg" rows="5" placeholder="Write your reply…"></textarea></label>
+              <div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap"><button class="btn pri" id="tkSend">Send reply</button><label class="chk"><input type="checkbox" id="tkCloseToo"> Close the ticket too</label><span class="small muted" style="margin-left:auto">${t.email && !/@example\.com$/i.test(t.email) ? 'Emailed to ' + esc(t.email) + ' with a link to reply' : 'Sample contact: no email is sent'}</span></div></div>`}</div>
         </div>
         <div>
           <div class="card"><div class="card-h"><h3>Who’s asking</h3></div>
@@ -66,8 +67,8 @@
           save(`Support ${t.id}: replied`); A.toast(t.email ? 'Reply sent' : 'Reply saved');
         };
         const cl = $('#tkClose', el); if (cl) cl.onclick = () => { t.status = 'closed'; t.needsReply = false; save(`Support ${t.id}: closed`); };
-        const op = $('#tkOpen', el); if (op) op.onclick = () => { t.status = 'open'; save(`Support ${t.id}: reopened`); };
-        const nr = $('#tkNoReply', el); if (nr) nr.onclick = () => { t.needsReply = false; save(`Support ${t.id}: no reply needed`); };
+        const reopen = () => { t.status = 'open'; t.needsReply = lastFromGuest(t); save(`Support ${t.id}: reopened`); };
+        const op = $('#tkOpen', el); if (op) op.onclick = reopen; const op2 = $('#tkOpen2', el); if (op2) op2.onclick = reopen;
         const mk = $('#tkMkCust', el); if (mk) mk.onclick = () => {
           const DB = A.DB(), email = String(t.email || '').trim().toLowerCase(); if (!email) { A.toast('This message has no email address'); return; }
           const [first, ...rest] = String(t.name || '').trim().split(/\s+/);

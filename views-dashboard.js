@@ -64,14 +64,19 @@
         <text x="${X + bw / 2}" y="${H + 15}" text-anchor="middle">${x.shut ? '·' : ''}${new Date(x.d + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'narrow' })}</text><text x="${X + bw / 2}" y="${H + 29}" text-anchor="middle">${+x.d.slice(8)}</text></g>`; }).join('')}</svg>`;
     const strip = `<div class="occ">${next.map((x, i) => `<span data-i="${i}" style="--o:${Math.min(1, x.r / nRooms)}" class="${x.d === t ? 'on' : ''}"><b>${pct(x.r, nRooms)}%</b></span>`).join('')}</div>`;
 
-    // ---- last 30 days ----
-    const f30 = E.addD(t, -29), made = DB.bookings.filter(b => ymd(b.created) >= f30), madeLive = made.filter(E.live), madeVal = madeLive.reduce((a, b) => a + qt(b), 0);
-    const p30 = E.addD(f30, -30), madePrev = DB.bookings.filter(b => ymd(b.created) >= p30 && ymd(b.created) < f30 && E.live(b)), madePrevVal = madePrev.reduce((a, b) => a + qt(b), 0);
+    // ---- the chosen period (user 2026-11-29: bookings in the period by source) ----
+    const f30 = E.addD(t, -29), perLen = 30; made = DB.bookings.filter(b => ymd(b.created) >= f30), madeLive = made.filter(E.live), madeVal = madeLive.reduce((a, b) => a + qt(b), 0);
+    const p30 = E.addD(f30, -perLen), madePrev = DB.bookings.filter(b => ymd(b.created) >= p30 && ymd(b.created) < f30 && E.live(b)), madePrevVal = madePrev.reduce((a, b) => a + qt(b), 0);
     const avgVal = madeLive.length ? madeVal / madeLive.length : 0, canc30 = DB.bookings.filter(b => b.status === 'cancelled' && b.date >= f30 && b.date <= t).length, visits30 = live.filter(b => b.date >= f30 && b.date <= t);
     const firstSeen = {}; live.forEach(b => { const e = ((b.customer || {}).email || '').toLowerCase(); if (e && (!firstSeen[e] || b.date < firstSeen[e])) firstSeen[e] = b.date; });
     const guests30 = [...new Set(visits30.map(b => ((b.customer || {}).email || '').toLowerCase()).filter(Boolean))], returning = guests30.filter(e => firstSeen[e] < f30).length;
     const topT = Object.entries(visits30.flatMap(b => (b.items || []).filter(i => !/-inc/.test(i.key || ''))).reduce((o, i) => (o[i.tid] = (o[i.tid] || 0) + 1, o), {})).map(([k, n]) => [A.tname(k), n]).sort((a, b) => b[1] - a[1]).slice(0, 5);
-    const srcs = Object.entries(madeLive.reduce((o, b) => { const k = b.source === 'web' ? 'Website' : b.channel || b.source ? String(b.channel || b.source).replace(/^./, c => c.toUpperCase()) : 'Taken by the team'; o[k] = (o[k] || 0) + 1; return o; }, {})).sort((a, b) => b[1] - a[1]);
+    const SRC = { web: 'Website', phone: 'Phone', email: 'Email', 'walk-in': 'Walk-in', admin: 'Taken by the team', booking: 'Booking.com', expedia: 'Expedia', airbnb: 'Airbnb', vrbo: 'Vrbo', agoda: 'Agoda', ctrip: 'Trip.com', google: 'Google' };
+    const srcName = b => (b.channel && b.channel.name) || SRC[b.source] || (b.source ? String(b.source).replace(/^./, c => c.toUpperCase()) : 'Taken by the team');
+    const bySrc = madeLive.reduce((o, b) => { const k = srcName(b); o[k] = o[k] || { n: 0, v: 0, site: !!b.channel }; o[k].n++; o[k].v += qt(b); return o; }, {});
+    const srcs = Object.entries(bySrc).sort((a, b) => b[1].n - a[1].n), siteN = srcs.filter(([, x]) => x.site).reduce((a, [, x]) => a + x.n, 0);
+    const srcTable = srcs.length ? `<div class="src-tot"><b>${madeLive.length}</b> booking${madeLive.length === 1 ? '' : 's'} made · ${gbp(madeVal)}${siteN ? ` · ${siteN} from booking sites` : ''}</div>
+      ${srcs.map(([k, x]) => `<div class="hbar src"><span>${esc(k)}</span><span class="bar"><i style="width:${x.n / srcs[0][1].n * 100}%"></i></span><span class="r tnum"><b>${x.n}</b> <small>${pct(x.n, madeLive.length)}%</small></span><small class="src-v">${gbp(x.v)}</small></div>`).join('')}` : '<p class="small muted">No bookings made in the last 30 days.</p>';
     const byProd = Object.entries(visits30.reduce((o, b) => (o[b.product] = (o[b.product] || 0) + qt(b), o), {})).map(([k, v]) => [A.pname(k), v, k]).sort((a, b) => b[1] - a[1]);
     const hb = (rows, fmt) => { const mx = Math.max(1, ...rows.map(r => r[1])); return rows.length ? rows.map(r => `<div class="hbar"><span>${r[2] && A.prodDot ? A.prodDot(r[2]) + ' ' : ''}${esc(r[0])}</span><span class="bar"><i style="width:${r[1] / mx * 100}%"></i></span><span class="r tnum">${fmt ? fmt(r[1]) : r[1]}</span></div>`).join('') : '<p class="small muted">Nothing yet.</p>'; };
 
@@ -110,7 +115,7 @@
       <div class="grid g3 dash-bars">
         <div class="card"><div class="card-h"><h3>Income by type</h3><span class="small muted">visits in the last 30 days</span></div>${hb(byProd, v => gbp(v))}</div>
         <div class="card"><div class="card-h"><h3>Most popular treatments</h3><span class="small muted">extras booked</span></div>${hb(topT)}</div>
-        <div class="card"><div class="card-h"><h3>Where bookings come from</h3><span class="small muted">bookings made</span></div>${hb(srcs)}</div>
+        <div class="card"><div class="card-h"><h3>Bookings by source</h3><span class="small muted">made in the last 30 days</span></div>${srcTable}</div>
       </div>
 
       <div class="card"><div class="card-h"><h3>Latest bookings</h3><a class="small" href="#/bookings">All bookings</a></div>

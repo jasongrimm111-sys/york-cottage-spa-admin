@@ -86,7 +86,9 @@
     const newC = custs.filter(e => firstSeen[e] >= from).length;
     const leadBins = [['Same week', 0, 7], ['1–2 weeks', 8, 14], ['2–4 weeks', 15, 28], ['1–2 months', 29, 60], ['2+ months', 61, 9999]].map(([l, a, b]) => [l, live.filter(x => x.created && (() => { const d = E.between(x.created.slice(0, 10), x.date); return d >= a && d <= b; })()).length]);
     const dow = [1, 2, 3, 4, 5, 6, 0].map(d => [DAYS[d], live.filter(b => E.dow(b.date) === d).reduce((a, b) => a + b.guests, 0)]);
-    const src = Object.entries(all.reduce((o, b) => (o[b.source || 'admin'] = (o[b.source || 'admin'] || 0) + 1, o), {})).map(([k, n]) => [k === 'web' ? 'Website' : k[0].toUpperCase() + k.slice(1), n]).sort((a, b) => b[1] - a[1]);
+    const SRC = { web: 'Website', phone: 'Phone', email: 'Email', 'walk-in': 'Walk-in', admin: 'Taken by the team', booking: 'Booking.com', expedia: 'Expedia', airbnb: 'Airbnb', vrbo: 'Vrbo', agoda: 'Agoda', ctrip: 'Trip.com', google: 'Google' };
+    const srcName = b => (b.channel && b.channel.name) || SRC[b.source] || (b.source ? String(b.source).replace(/^./, c => c.toUpperCase()) : 'Taken by the team');
+    const src = Object.entries(live.reduce((o, b) => (o[srcName(b)] = (o[srcName(b)] || 0) + 1, o), {})).sort((a, b) => b[1] - a[1]), srcTot = live.length, srcSites = live.filter(b => b.channel).length;
     const meth = Object.entries(payIn.filter(p => p.amount > 0).reduce((o, p) => (o[p.method] = (o[p.method] || 0) + p.amount, o), {})).map(([k, n]) => [k, n]).sort((a, b) => b[1] - a[1]);
     const reasons = Object.entries(canc.reduce((o, b) => (o[(b.cancelled || {}).reason || 'Not given'] = (o[(b.cancelled || {}).reason || 'Not given'] || 0) + 1, o), {})).sort((a, b) => b[1] - a[1]);
     const promos = (cfg.promos || []).map(p => { const u = live.filter(b => b.promo && b.promo.code === p.code); return [p.code, u.length, u.reduce((a, b) => a - ((b.quote || {}).lines || []).filter(l => l.k === 'promo').reduce((x, l) => x + l.amount, 0), 0), u.reduce((a, b) => a + b.quote.total, 0)]; }).filter(r => r[1]);
@@ -128,11 +130,11 @@
       <div class="grid g3" style="margin-top:14px">
         <div class="card"><div class="card-h"><h3>Busiest days</h3></div>${hbars(dow, v => v)}${tip('Guests by day of the week')}</div>
         <div class="card"><div class="card-h"><h3>How far ahead they book</h3></div>${hbars(leadBins, v => v)}</div>
-        <div class="card"><div class="card-h"><h3>How they booked</h3></div>${hbars(src, v => v)}<div class="hr"></div><h3 style="font-size:17px;margin-bottom:6px">Paid by</h3>${hbars(meth, v => gbp(v))}</div>
+        <div class="card"><div class="card-h"><h3>Bookings by source</h3></div><p class="small muted" style="margin:-4px 0 10px"><b style="color:var(--ink)">${srcTot}</b> booking${srcTot === 1 ? '' : 's'} in the period${srcSites ? `, ${srcSites} from booking sites` : ''}</p>${hbars(src, v => `${v} <small class="muted">${pct(v, srcTot)}%</small>`)}<div class="hr"></div><h3 style="font-size:17px;margin-bottom:6px">Paid by</h3>${hbars(meth, v => gbp(v))}</div>
       </div>
       <div class="grid g2" style="margin-top:14px">
         <div class="card"><div class="card-h"><h3>Cancellations</h3><span class="muted small">${canc.length} · ${gbp(canc.reduce((a, b) => a - (b.payments || []).filter(p => p.amount < 0).reduce((x, p) => x + p.amount, 0), 0))} refunded</span></div>${hbars(reasons, v => v, 'var(--bad)')}</div>
-        <div class="card"><div class="card-h"><h3>Discount codes</h3></div>${promos.length ? `<table class="tbl"><thead><tr><th>Code</th><th class="r">Bookings</th><th class="r">Discount</th><th class="r">Booked value</th></tr></thead><tbody>${promos.map(p => `<tr><td><b>${esc(p[0])}</b></td><td class="r">${p[1]}</td><td class="r">${gbp(p[2])}</td><td class="r">${gbp(p[3])}</td></tr>`).join('')}</tbody></table>` : '<p class="muted">No codes used in this period.</p>'}</div>
+        <div class="card"><div class="card-h"><h3>Discount codes</h3></div>${promos.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Code</th><th class="r">Bookings</th><th class="r">Discount</th><th class="r">Booked value</th></tr></thead><tbody>${promos.map(p => `<tr><td><b>${esc(p[0])}</b></td><td class="r">${p[1]}</td><td class="r">${gbp(p[2])}</td><td class="r">${gbp(p[3])}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">No codes used in this period.</p>'}</div>
       </div>`;
     return { html, wire: el => {
       $('#rp', el).onchange = e => { F.p = e.target.value; A.refresh(); };

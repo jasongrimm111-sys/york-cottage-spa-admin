@@ -316,9 +316,11 @@
     if (tab === 'grimmitt') { const pf = cfg.platform || {}, nm = esc(pf.name || 'Grimmitt Games'), t0 = today(), m0 = t0.slice(0, 8) + '01';
       const now = E.platformFee(cfg, A.DB().bookings, m0, t0);
       body = `<div class="card" style="max-width:820px"><div class="card-h"><h3>${nm} licence fee</h3><span class="pill-lock">${A.ic.lock || '🔒'} Locked</span></div>
-        <div class="gg-fee"><b>${E.platformRate(cfg, t0).toLocaleString('en-GB', { maximumFractionDigits: 2 })}%</b><span>of all booking money taken (payments less refunds)${E.platformMin(cfg, t0) ? `, with a minimum of <b>${gbp(E.platformMin(cfg, t0))}</b> a month` : ''}</span></div>
-        <p class="small">${nm} sends an invoice at the start of each month for the previous month’s fee. If the fee for a month comes to less than the minimum, the minimum is invoiced instead.</p><p class="small muted">This rate is set by ${nm} and can’t be changed here, by anyone. To discuss it, contact ${nm}.</p>
-        <p class="small">This month so far: ${gbp(now.taken)} taken, so the fee is <b>${gbp(now.fee, 2)}</b>${E.platformMin(cfg, t0) > now.fee ? ` (the ${gbp(E.platformMin(cfg, t0))} minimum applies unless it goes higher)` : ''}. <a href="#/reports/fee">See the monthly report</a></p>
+        <div class="gg-stats"><div><small>Rate</small><b>${E.platformRate(cfg, t0).toLocaleString('en-GB', { maximumFractionDigits: 2 })}%</b><span>of booking money taken</span></div>
+          <div><small>Minimum</small><b>${E.platformMin(cfg, t0) ? gbp(E.platformMin(cfg, t0)) : 'None'}</b><span>a month</span></div>
+          <div><small>Taken this month</small><b>${gbp(now.taken)}</b><span>payments less refunds</span></div>
+          <div><small>Fee so far</small><b>${gbp(now.fee, 2)}</b><span>${E.platformMin(cfg, t0) > now.fee ? `${gbp(E.platformMin(cfg, t0))} minimum applies` : `<a href="#/reports/fee">Monthly report</a>`}</span></div></div>
+        <p class="small muted">${nm} invoices at the start of each month for the month before; if the fee is under the minimum, the minimum is invoiced. The rate is set by ${nm} and can’t be changed here. To discuss it, contact ${nm}.</p>
         <table class="tbl" style="margin-top:12px"><thead><tr><th>Rate</th><th>Minimum a month</th><th>From</th><th>To</th></tr></thead><tbody>${E.platformRates(cfg).slice().reverse().map(r => `<tr><td>${(+r.pct).toLocaleString('en-GB', { maximumFractionDigits: 2 })}%</td><td>${+r.minMonthly ? gbp(+r.minMonthly) : 'None'}</td><td>${fdy(r.from)}</td><td>${r.to ? fdy(r.to) : 'Now'}</td></tr>`).join('')}</tbody></table>
         <p class="small muted">Each payment is charged at the rate in force on the day it was taken, so a new rate never changes earlier months.</p></div>
       <div class="card" style="max-width:820px"><div class="card-h"><h3>What’s included</h3></div>

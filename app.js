@@ -185,17 +185,19 @@
   // ---------- shell ----------
   const NAV = [
     ['Overview', [['dashboard', 'Dashboard', 'dash']]],
-    ['Run the day', [['today', 'Day View', 'today'], ['calendar', 'Calendars', 'cal'], ['consults', 'Consultation forms', 'log'], ['bookings', 'Bookings', 'list'], ['waitlist', 'Waitlist', 'wait']]],
-    ['Team', [['staff', 'Staff', 'staff'], ['rota', 'Rota', 'rota'], ['requests', 'Time off & sickness', 'rota']]],
-    ['Guests & sales', [['support', 'Support', 'mail'], ['customers', 'Customers', 'cust'], ['marketing', 'Email guests', 'mail'], ['vouchers', 'Gift vouchers', 'gift'], ['promos', 'Discount codes', 'tag'], ['reports', 'Reports', 'chart']]],
-    ['Set-up', [['spa', 'Hours & sessions', 'spa'], ['treatments', 'Treatments', 'treat'], ['rooms', 'Rooms', 'bed'], ['products', 'Booking types', 'box'], ['gallery', 'Gallery', 'img'], ['sitetext', 'Website text', 'log'], ['rates', 'Date prices', 'price'], ['channels', 'Booking sites', 'box'], ['emails', 'Emails', 'mail'], ['rules', 'Rules', 'log'], ['settings', 'Settings', 'cog']]]
+    ['Run The Day', [['today', 'Day View', 'today'], ['calendar', 'Calendars', 'cal'], ['consults', 'Consultation Forms', 'log'], ['bookings', 'Bookings', 'list'], ['waitlist', 'Waitlist', 'wait']]],
+    ['Team', [['staff', 'Staff', 'staff'], ['rota', 'Rota', 'rota'], ['requests', 'Time Off & Sickness', 'rota']]],
+    ['Guests & Sales', [['support', 'Support', 'mail'], ['customers', 'Customers', 'cust'], ['marketing', 'Email Guests', 'mail'], ['vouchers', 'Gift Vouchers', 'gift'], ['promos', 'Discount Codes', 'tag'], ['reports', 'Reports', 'chart']]],
+    ['Set-Up', [['spa', 'Hours & Sessions', 'spa'], ['treatments', 'Treatments', 'treat'], ['rooms', 'Rooms', 'bed'], ['products', 'Booking Types', 'box'], ['gallery', 'Gallery', 'img'], ['sitetext', 'Website Text', 'log'], ['rates', 'Date Prices', 'price'], ['channels', 'Booking Sites', 'box'], ['emails', 'Emails', 'mail'], ['rules', 'Rules', 'log'], ['settings', 'Settings', 'cog']]]
   ];
   A.isTher = () => !!(St.S.user && !A.can('staff.view') && A.myStaff());   // sees only their own day
   A.reshell = () => { shell(); route(); saveSt(); };
   function shell() {
     const S = St.S, ther = !A.can('view.today');
     // the menu follows the user's role; anyone linked to a staff member gets "My day"
-    const nav = [...(A.myStaff() ? [['My work', [['staffday/' + A.myStaff(), 'My Day', 'me']]]] : []), ...NAV.map(([h, items]) => [h, items.filter(([r]) => A.canRoute(r) && !(r === 'today' && false))])].filter(([, items]) => items.length);
+    // Overview first, then My Work, then the rest (user 2026-11-29)
+    const mine = A.myStaff() ? [['My Work', [['staffday/' + A.myStaff(), 'My Day', 'me']]]] : [], allNav = NAV.map(([h, items]) => [h, items.filter(([r]) => A.canRoute(r))]);
+    const nav = [...allNav.slice(0, 1), ...mine, ...allNav.slice(1)].filter(([, items]) => items.length);
     document.body.innerHTML = `<div class="app">
       <aside class="side" id="side"><a class="brand" href="#/${A.homeRoute()}"><i class="brand-lotus">${A.lotus()}</i><span><b>York Cottage</b><small>Spa admin</small></span></a>
         <nav class="nav">${nav.map(([h, items]) => `<div class="nav-h">${h}</div>` + items.map(([r, t, ic]) => `<a href="#/${r}" data-r="${r.split('/')[0]}">${A.ic[ic]}<span>${t}</span>${r === 'bookings' || r === 'waitlist' || r === 'todo' || r === 'support' || r === 'consults' ? `<span class="cnt" data-cnt="${r}" hidden></span>` : ''}</a>`).join('')).join('')}</nav>
