@@ -914,7 +914,8 @@
   // the table's price for that tier, or the next longer tier's; null when the table has nothing for that day
   // the table price and the band it came from ({v, k}), or null
   E.channelTablePick = (C, unit, tier, w) => { const t = ((C || {}).prices || {})[unit]; if (!t) return null; const ks = E.CH_TIERS.map(x => x[0]);
-    for (const k of ks.slice(ks.indexOf(tier))) { const v = (t[k] || [])[w]; if (v != null && v !== '' && +v > 0) return { v: +v, k }; } return null; };
+    if (t.off) return { v: null, k: tier, stop: 'Not sold (switched off in Prices)' };
+    for (const k of ks.slice(ks.indexOf(tier))) { const v = (t[k] || [])[w]; if (v === 'x') return { v: null, k, stop: 'Not sold (Prices tab)' }; if (v != null && v !== '' && +v > 0) return { v: +v, k }; } return null; };
   E.channelTablePrice = (C, unit, tier, w) => { const p = E.channelTablePick(C, unit, tier, w); return p ? p.v : null; };
   // room types on the booking sites: C.types [{id, name, rooms:[our room ids], roomId: Beds24 room}], or grouped by bed,
   // en-suite and building until they're set
@@ -953,7 +954,8 @@
         const mult = ty.block ? ty.rooms.length : 1, xp = E.channelExtraPct(C, ours), p1 = tp || (perNight(1) || 0) * mult;
         for (let k = 1; k <= 5; k++) { const p = perNight(k) * mult; if (!p) continue; day['price' + k] = xp != null ? E.extraNightPrice(p1, k, xp) : tp ? Math.round(tp * perNight(k) / perNight(1)) : p; }
         if (!start1.has(w)) day.override = 'noCheckIn';
-        days2.push({ day, why, tier, fromTable: !!tp, band: pick && pick.k }); }
+        if (pick && pick.stop) day.numAvail = 0;
+        days2.push({ day, why: why || (pick && pick.stop) || '', tier, fromTable: !!tp, band: pick && pick.k }); }
       rooms.push({ ours, name: ty.name, count: ty.block ? 1 : ty.rooms.length, block: !!ty.block, roomId: +ty.roomId || ty.roomId, days: days2 }); }
     let houseCal = null;
     if (C.houseRoomId) { const days2 = [];
@@ -968,7 +970,8 @@
         const hr = E.channelHouseRule(cfg, C), hmin = E.houseMinNights(cfg, d, hr.must, hr.minN), hday = { from: d, to: d, numAvail: why ? 0 : 1, price1: hp1, minStay: hmin || hr.minN };
         if (!hmin) hday.override = 'noCheckIn';
         if (hx != null) for (let k = 2; k <= 5; k++) hday['price' + k] = E.extraNightPrice(hp1, k, hx);
-        days2.push({ day: hday, why, tier, fromTable: !!tp, band: pick && pick.k }); }
+        if (pick && pick.stop) hday.numAvail = 0;
+        days2.push({ day: hday, why: why || (pick && pick.stop) || '', tier, fromTable: !!tp, band: pick && pick.k }); }
       houseCal = { ours: 'house', roomId: +C.houseRoomId || C.houseRoomId, days: days2 }; }
     // the request body Beds24 receives: one entry per room, days with the same values joined into ranges
     const merge = list => { const out = []; for (const { day } of list) { const p = out[out.length - 1]; if (p) { const { from: a, to: b, ...pv } = p, { from: c, to: d, ...v } = day; if (JSON.stringify(pv) === JSON.stringify(v) && addD(b, 1) === c) { p.to = d; continue; } } out.push({ ...day }); } return out; };
