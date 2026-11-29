@@ -1434,3 +1434,4 @@ button:has(> .cflag){position:relative;overflow:visible}
 /* top bar: the search box gives way so the buttons and your name always fit */
 .top .search{flex:1 1 0;min-width:140px}.top>*{flex-shrink:0}.top>.search{flex-shrink:1}
 .sp-closed{display:flex;gap:14px;align-items:center;flex-wrap:wrap}.sp-closed>svg{width:20px;height:20px;opacity:.55}.sp-closed>div{flex:1;min-width:180px}.sp-closed p{margin:2px 0 0}
+@media (max-width:1200px) and (min-width:861px){.me-btn b{display:none}.top .search{min-width:110px}}
