@@ -217,7 +217,7 @@
       const cls = E.closures(cfg, d, ['all', 'spa', 'rooms', 'treatments']);
       const evs = [];
       house.filter(b => b.product === 'house').forEach(b => evs.push(`<span class="ev x">Whole house · ${esc(A.cust(b))}</span>`));
-      arr.filter(b => cfg.products[b.product].kind === 'private' || b.product === 'group').forEach(b => evs.push(`<span class="ev" style="${colEv(b.product)}">${A.pname(b.product)} · ${b.guests}</span>`));
+      arr.filter(b => (cfg.products[b.product] || {}).kind === 'private' || b.product === 'group').forEach(b => evs.push(`<span class="ev" style="${colEv(b.product)}">${A.pname(b.product)} · ${b.guests}</span>`));
       const spaG = arr.filter(b => ['session'].includes(cfg.products[b.product].kind)).reduce((n, b) => n + b.guests, 0);
       if (spaG) evs.push(`<span class="ev">${spaG} spa guest${spaG > 1 ? 's' : ''}</span>`);
       const stays = arr.filter(b => /^break/.test(b.product)).length; if (stays) evs.push(`<span class="ev stay">${stays} break${stays > 1 ? 's' : ''} arriving</span>`);
