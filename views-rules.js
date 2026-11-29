@@ -140,6 +140,7 @@
         <li><b>The fewer guests, the more it costs</b>, but the more of them, the better value it is. The guest sees the exact amount on the tick box, on the half-day / full-day buttons and as its own line in the summary before paying.</li>
         <li>${X.lastOn ? `<b>Last minute: ${X.lastPct}% off when booked ${X.lastDays} days or fewer before the visit</b>, because empty places that late rarely sell.` : 'The last-minute discount is switched off.'}</li>
         <li>Only offered when nobody else is booked in. If a day can’t be just theirs, the guest is told and can choose another day or carry on without it.</li>
+       <li><b>The spa is theirs only during their spa times.</b> A spa break group has no spa time on the day they leave, so other guests can book the spa that morning (for example 9:30 to 1:30) while the group is still in the house until checkout at 11. Allowed for now (decided 29 November 2026); it can be blocked later if it causes problems.</li>
       </ul>
       ${grid(['Guests', 'Empty places', 'Half day', 'Full day', 'Spa break'], [1, 2, 3, 4, 5].map(exRow))}
       <p class="small muted" style="margin-top:8px">“Just for us” amounts before any last-minute discount.</p></section>`); }
