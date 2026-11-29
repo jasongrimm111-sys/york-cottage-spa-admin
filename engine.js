@@ -927,7 +927,7 @@
   E.channelPreviewC = (cfg, C) => { C = C || {}; const ts = E.channelTypes(cfg, C); if (ts.some(t => t.roomId) || C.houseRoomId) return { ...C, types: ts };
     return { ...C, types: ts.map(t => ({ ...t, roomId: '(' + t.name + ')' })), houseRoomId: '(Whole house)' }; };
   // the additional-night discount for a room type or the house (%), or null when not set
-  E.channelExtraPct = (C, unit) => { const v = (((C || {}).prices || {})[unit] || {}).extraPct; return v == null || v === '' ? null : Math.max(0, Math.min(90, +v || 0)); };
+  E.channelExtraPct = (C, unit) => { const v = (((C || {}).prices || {})[unit] || {}).extraPct; return v == null || v === '' ? 0 : Math.max(0, Math.min(90, +v || 0)); };   // blank = 0%
   // per-night price for a k-night stay when each night after the first is pct cheaper
   E.extraNightPrice = (p1, k, pct) => Math.round(p1 * (1 + (k - 1) * (1 - pct / 100)) / k);
   E.channelCalendar = (cfg, bookings, C, today, days, now) => {
