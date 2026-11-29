@@ -78,15 +78,16 @@
         if (!opts.cfg && rnd() < .08) b.promo = { code: 'THANKYOU10', type: 'amt', value: 10, on: 'all' };
         if (rnd() < .05) b.discount = { type: 'pct', value: 10, reason: 'Birthday' };
         b.quote = E.quote(cfg, b, E.addD(date, -30));
-        const lead = 3 + Math.floor(rnd() * 50), created = new Date(E.pd(E.addD(date, -lead)).getTime() + 9 * 36e5 + rnd() * 10 * 36e5).toISOString();
+        // booked before the visit and never after now (user 2026-11-29: future visits had booking and payment dates in the future)
+        const lead = 3 + Math.floor(rnd() * 50), created = new Date(Math.min(E.pd(E.addD(date, -lead)).getTime() + 9 * 36e5 + rnd() * 10 * 36e5, Date.now() - (2 + rnd() * 70) * 36e5)).toISOString();
         b.created = created; b.updated = created;
         const method = rnd() < .2 ? 'klarna' : rnd() < .05 ? 'voucher' : b.source === 'phone' && rnd() < .3 ? 'card terminal' : 'card';
         const due = b.quote.balance && E.between(today, b.quote.balanceDue) > 0 ? b.quote.deposit : b.quote.total;
         if (b.source !== 'web' && off > 3 && rnd() < .35) { b.status = 'pending'; b.payLink = { sent: created, expires: E.addD(E.localISO(new Date(created)), 7) }; }
         else b.payments.push({ id: 'pay' + n, at: created, amount: due, method, kind: 'payment', note: method === 'voucher' ? 'Gift voucher' : '' });
         if (rnd() < .06 && off > -60) {
-          b.status = 'cancelled'; b.cancelled = { at: new Date(E.pd(E.addD(date, -Math.floor(lead / 2)))).toISOString(), reason: pick(['Illness', 'Change of plans', 'Moved to another date']) };
-          const t = E.cancelTerms(cfg, b, E.addD(date, -Math.floor(lead / 2)));
+          b.status = 'cancelled'; b.cancelled = { at: new Date(Math.max(new Date(created).getTime() + 36e5, Math.min(E.pd(E.addD(date, -Math.floor(lead / 2))).getTime(), Date.now() - 36e5))).toISOString(), reason: pick(['Illness', 'Change of plans', 'Moved to another date']) };
+          const t = E.cancelTerms(cfg, b, b.cancelled.at.slice(0, 10));
           if (t.refund) b.payments.push({ id: 'ref' + n, at: b.cancelled.at, amount: -t.refund, method, kind: 'refund', note: 'Refund on cancellation' });
         }
         if (off < 0 && b.status !== 'cancelled') b.arrived = true;
