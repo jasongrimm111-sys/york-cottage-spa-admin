@@ -46,6 +46,7 @@
   };
   // exactly what an email said and who it went to (user 2026-11-27)
   A.mailModal = o => {
+    if (A.mailRetry && ['bounced', 'failed'].includes(A.mailState && A.mailState(o)) && !o.retried) setTimeout(() => { const f = [...document.querySelectorAll('.modal .m-f')].pop(); if (f && !f.querySelector('[data-rsend]')) { const bt = document.createElement('button'); bt.className = 'btn'; bt.dataset.rsend = '1'; bt.textContent = 'Send again'; bt.onclick = () => A.mailRetry(o); f.insertBefore(bt, f.lastElementChild); } }, 50);
     const cfg = A.cfg(), st = { sent: 'Sent', done: 'Sent', queued: 'Waiting to send', waiting: 'Waiting for email set-up', failed: 'Failed', skipped: 'Not sent (sample guest)', demo: 'Demo (not sent)' }[o.status] || o.status;
     const from = o.from || `${(cfg.emails || {}).fromName || cfg.business.name} <the sending address once email is set up>`, reply = o.replyTo || (cfg.emails || {}).replyTo || cfg.business.email;
     const row = (k, v) => v ? `<dt>${k}</dt><dd>${v}</dd>` : '';
@@ -392,6 +393,11 @@
           </div>
           <div class="card"><div class="card-h"><h3>Payments</h3><span>${paid ? gbp(paid) + ' paid' : 'Nothing paid yet'}</span></div>
             ${(b.payments || []).length ? `<table class="tbl"><tbody>${b.payments.map(x => `<tr><td>${ft(x.at)}</td><td>${x.amount < 0 ? 'Refund' : 'Payment'} · ${esc(E.payName(x.method))}${x.note ? ' · ' + esc(x.note) : ''}${x.by ? `<br><span class="small muted">by ${esc(x.by)}</span>` : ''}</td><td class="r tnum"><b>${gbp(x.amount, 2)}</b></td></tr>`).join('')}</tbody></table>` : '<p class="muted">No payments recorded.</p>'}</div>
+          ${b.split && b.split.length ? (() => { const sp = b.split, paidN = sp.filter(x => x.paid).length, dueBy = b.splitDue ? fdy(b.splitDue.slice(0, 10)) : '';
+            return `<div class="card"><div class="card-h"><h3>Split the bill</h3><span class="badge ${paidN === sp.length ? 'ok' : 'warn'}">${paidN} of ${sp.length} paid</span></div>
+            <p class="small muted" style="margin-bottom:8px">Each guest pays their own treatments and an equal part of the rest${dueBy ? `. Shares are due by ${dueBy}` : ''}.</p>
+            <table class="tbl"><tbody>${sp.map((x, i) => `<tr><td><b>${esc(x.name || 'Guest ' + (i + 1))}</b>${i === 0 ? ' <span class="small muted">lead guest</span>' : ''}<br><span class="small muted">${esc(x.email || 'no email')}</span></td><td class="r tnum"><b>${gbp(x.amount, 2)}</b></td>
+              <td>${x.paid ? '<span class="badge ok">Paid</span>' : '<span class="badge warn">Due</span>'}</td><td class="r">${x.paid ? '' : `<button class="btn sm" data-splink="${i}">${A.ic.mail} Send link</button> <button class="btn sm ghost" data-spaid="${i}">Mark paid</button>`}</td></tr>`).join('')}</tbody></table></div>`; })() : ''}
           <div class="card"><div class="card-h"><h3>Emails</h3>${b.customer && b.customer.email ? `<button class="btn sm" id="resend">Send confirmation</button>` : ''}</div>
             ${A.mailRows(emails)}${A.manageURL(b) ? `<p class="small muted" style="margin-top:8px">Guest’s private page: <a href="${esc(A.manageURL(b))}" target="_blank" rel="noopener">Manage my booking</a></p>` : ''}</div>
           <div class="card"><div class="card-h"><h3>History</h3></div><div class="list">${(b.history || []).slice().reverse().map(x => `<div class="li small"><span class="grow">${esc(x.what)}</span><span class="muted">${ft(x.at)} · ${esc(x.by || '')}</span></div>`).join('')}</div></div>
@@ -425,6 +431,17 @@
       const dm = $('#dmgS', el); if (dm) dm.onchange = () => { b.damage = { status: dm.value, at: new Date().toISOString() }; save('Damage deposit: ' + (dm.selectedOptions[0].textContent)); };
       const tp = $('#takePay', el); if (tp) tp.onclick = () => A.takePayment(b);
       const pl = $('#payLink', el); if (pl) pl.onclick = () => A.payLinkDialog(b);
+      $$('[data-splink]', el).forEach(x => x.onclick = async () => { const sh = b.split[+x.dataset.splink]; if (!sh || !sh.email) return A.toast('No email for this guest');
+        const link = A.payURL(b, sh.amount) + '&g=' + x.dataset.splink, lead = (b.customer || {}).first ? `${b.customer.first} ${b.customer.last || ''}`.trim() : (b.split[0] || {}).name || 'Your host';
+        const m = A.renderEmail('shareLink', b, { amount: sh.amount, link, guestName: sh.name, guestFirst: String(sh.name || '').split(' ')[0] || 'there', lead, dueDate: b.splitDue ? fdy(b.splitDue.slice(0, 10)) : fdy(E.addD(today(), 2)) });
+        if (!m) return A.toast('That email is switched off in Emails → Templates');
+        const job = St.queue({ type: 'paylink', template: 'shareLink', bookingId: b.id, ref: b.ref, amount: sh.amount, ...m, to: sh.email });
+        (b.emails = b.emails || []).push({ at: job.at, template: 'shareLink', subject: m.subject, outbox: job.id }); (b.history = b.history || []).push({ at: job.at, by: St.S.user.name, what: `Share payment link sent to ${sh.name} (${sh.email}) for ${gbp(sh.amount, 2)}` });
+        A.change('booking', b, `${b.ref}: share link sent to ${sh.name}`); A.toast(St.S.mode === 'demo' ? 'Queued (demo: not really sent)' : 'Link sent'); A.refresh(); });
+      $$('[data-spaid]', el).forEach(x => x.onclick = async () => { const i = +x.dataset.spaid, sh = b.split[i];
+        const r = await A.modal({ title: 'Mark ' + esc(sh.name) + '’s share as paid', ok: 'Mark paid', body: `<p class="muted" style="margin-bottom:10px">${gbp(sh.amount, 2)} from ${esc(sh.name)}.</p>${A.f.sel('method', 'Paid by', 'card terminal', [['card terminal', 'Card machine'], ['cash', 'Cash'], ['bank transfer', 'Bank transfer'], ['card', 'Online (Stripe)']])}`, onOk: m => A.read(m) }); if (!r) return;
+        sh.paid = true; (b.payments = b.payments || []).push({ id: uid('pay'), at: new Date().toISOString(), amount: sh.amount, method: r.method, kind: 'payment', note: 'Share: ' + sh.name, by: St.S.user.name });
+        A.change('booking', b, `${b.ref}: ${sh.name}’s share paid (${gbp(sh.amount, 2)})`); A.refresh(); });
       const rf = $('#refund', el); if (rf) rf.onclick = () => A.refundDialog(b);
       // bookings from a booking site are cancelled or moved on that site (it handles the refund); ours follows when Beds24 tells us
       const siteWarn = async what => !b.channel || await A.confirm(what + ' on ' + esc(b.channel.name) + ' too', `This booking was made on ${esc(b.channel.name)}. ${what === 'Cancel it' ? 'Cancelling' : 'Moving it'} here doesn’t change their reservation there, and ${esc(b.channel.name)} handles any refund. Please ${what === 'Cancel it' ? 'cancel' : 'change'} it in the ${esc(b.channel.name)} extranet (or Beds24) as well: it then updates here by itself.`, 'Carry on here');
@@ -480,7 +497,7 @@
   A.payLinkDialog = async b => {
     const owe = due(b), q = b.quote, sug = q.deposit < q.total && E.paid(b) < q.deposit ? q.deposit - E.paid(b) : owe;
     if (!b.customer || !b.customer.email) { A.toast('Add an email address to the booking first'); return; }
-    const r = await A.modal({ title: 'Send a payment link', body: `<p class="muted">We’ll email ${esc(b.customer.email)} a secure Stripe link (card, Apple Pay, Google Pay or Klarna).</p>${A.f.money('amount', 'Amount to ask for', Math.round(sug * 100) / 100, { hint: `Still to pay: ${gbp(owe, 2)}` })}${A.f.sel('days', 'Link works for', '7', [['2', '2 days'], ['7', '7 days'], ['14', '14 days']])}`, ok: 'Send link', onOk: m => { const v = A.read(m); if (!(v.amount > 0)) throw new Error('Enter an amount'); return v; } });
+    const r = await A.modal({ title: 'Send a payment link', body: `<p class="muted">We’ll email ${esc(b.customer.email)} a secure Stripe link (card, Apple Pay, Google Pay, Pay by bank, PayPal or Klarna).</p>${A.f.money('amount', 'Amount to ask for', Math.round(sug * 100) / 100, { hint: `Still to pay: ${gbp(owe, 2)}` })}${A.f.sel('days', 'Link works for', '7', [['2', '2 days'], ['7', '7 days'], ['14', '14 days']])}`, ok: 'Send link', onOk: m => { const v = A.read(m); if (!(v.amount > 0)) throw new Error('Enter an amount'); return v; } });
     if (!r) return;
     b.payLink = { sent: new Date().toISOString(), amount: r.amount, expires: E.addD(today(), +r.days) };
     if (b.status === 'enquiry') b.status = 'pending';

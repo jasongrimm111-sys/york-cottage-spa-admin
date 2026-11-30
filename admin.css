@@ -1526,3 +1526,16 @@ button:has(> .cflag){position:relative;overflow:visible}
 .vcard::after{content:"";position:absolute;right:0;bottom:0;width:62%;aspect-ratio:260/190;background:url("img/email-card-lotus-w.png") right bottom/100% auto no-repeat;pointer-events:none}
 .vcard.d-linen::after{background-image:url("img/email-card-lotus-d.png")}
 .vcard > *{position:relative;z-index:1}
+
+/* Settings → ways to pay (2026-11-30) */
+.pm-set{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.pm-row{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:12px;padding:10px 12px;cursor:pointer;background:#fff}
+.pm-row input{margin-top:3px;flex:none}.pm-row b{display:block;font-size:14px}.pm-row small{display:block;color:var(--muted);font-size:12.5px}
+@media (max-width:700px){.pm-set{grid-template-columns:1fr}}
+
+/* email log: not getting through (2026-11-30) */
+.ml-fail .li{align-items:flex-start}
+.ml-fail .grow > span{display:block}
+.ml-call{display:block;margin-top:4px;padding:6px 10px;border-radius:8px;background:#fdf3e3;color:#7a4b12;font-size:12.5px}
+.ml-call a{color:inherit;font-weight:700}
+.ml-fail .ml-fix{display:inline;font-weight:700;color:var(--ink)}

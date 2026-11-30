@@ -187,7 +187,7 @@
     ['Overview', [['dashboard', 'Dashboard', 'dash']]],
     ['Run The Day', [['today', 'Day View', 'today'], ['calendar', 'Calendars', 'cal'], ['consults', 'Consultation Forms', 'log'], ['bookings', 'Bookings', 'list'], ['waitlist', 'Waitlist', 'wait']]],
     ['Team', [['staff', 'Staff', 'staff'], ['rota', 'Rota', 'rota'], ['requests', 'Time Off & Sickness', 'rota']]],
-    ['Guests & Sales', [['support', 'Support', 'mail'], ['customers', 'Customers', 'cust'], ['marketing', 'Email Guests', 'mail'], ['vouchers', 'Gift Vouchers', 'gift'], ['promos', 'Discount Codes', 'tag'], ['reports', 'Reports', 'chart']]],
+    ['Guests & Sales', [['support', 'Support', 'mail'], ['customers', 'Customers', 'cust'], ['marketing', 'Email Guests', 'mail'], ['maillog', 'Email Log', 'mail'], ['vouchers', 'Gift Vouchers', 'gift'], ['promos', 'Discount Codes', 'tag'], ['reports', 'Reports', 'chart']]],
     ['Set-Up', [['spa', 'Hours & Sessions', 'spa'], ['treatments', 'Treatments', 'treat'], ['rooms', 'Rooms', 'bed'], ['products', 'Booking Types', 'box'], ['gallery', 'Gallery', 'img'], ['sitetext', 'Website Text', 'log'], ['rates', 'Date Prices', 'price'], ['channels', 'Booking Sites', 'box'], ['emails', 'Emails', 'mail'], ['rules', 'Rules', 'log'], ['settings', 'Settings', 'cog']]]
   ];
   A.isTher = () => !!(St.S.user && !A.can('staff.view') && A.myStaff());   // sees only their own day

@@ -43,6 +43,7 @@
       [consults, 'consultation form', 'consultation forms', 'still to do today', '#/consults', 'log'],
       [live.filter(b => A.holdIssue && A.holdIssue(b, t) === 'send').length, 'whole-house stay needs', 'whole-house stays need', 'the damage hold link sending', '#/todo', 'price'],
       [live.filter(b => A.holdIssue && ['waiting', 'failed'].includes(A.holdIssue(b, t))).length, 'whole-house guest hasn’t', 'whole-house guests haven’t', 'added a card for the damage hold yet', '#/todo', 'price'],
+      ...(() => { const H = A.mailHealth ? A.mailHealth() : null; if (!H) return []; return [[H.notThrough, 'email', 'emails', 'didn’t get through (wrong address?) and can be sent again', '#/maillog', 'mail'], [H.stuck, 'email has', 'emails have', 'been waiting to send for over 2 hours', '#/maillog', 'mail'], [St.S.mode === 'demo' ? 0 : H.waiting, 'email is', 'emails are', 'waiting because email isn’t set up yet', '#/maillog', 'mail']]; })(),
       [wait, 'guest is', 'guests are', 'on the waitlist', '#/waitlist', 'wait'],
       [todo, 'item', 'items', 'on the to-do list', '#/todo', 'list']].filter(a => a[0] > 0);
 

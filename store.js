@@ -158,6 +158,13 @@
     for (const v of db.vouchers || []) { if (!v.sold) continue; const d = String(v.sold).slice(0, 10);
       if (v.send === 'them' && (!v.sendOn || v.sendOn <= today)) vmail('voucher', iso(v.sendOn && v.sendOn > d ? v.sendOn : d, v.sendOn && v.sendOn > d ? '08:05' : '12:30'), v.email, v);
       vmail('voucherReceipt', iso(d, '12:31'), v.buyerEmail, v); }
+    // delivered / opened / a few bounced, as Resend would report them (demo only)
+    out.forEach((o, i) => { if (o.type === 'sms') return; const h = ((i + 7) * 2654435761 >>> 0) % 200; o.event = h < 2 ? 'bounced' : h < 104 ? 'opened' : h < 120 ? 'clicked' : 'delivered';
+      o.events = o.event === 'bounced' ? ['bounced'] : o.event === 'delivered' ? ['delivered'] : ['delivered', o.event === 'clicked' ? 'opened' : null, o.event].filter(Boolean); });
+    // ...and was sent again a day later, and bounced again: the log suggests calling the guest (demo only)
+    // one recent email went to a mistyped address (gmial.com) and bounced, to show the suggestion (demo only)
+    { const g = out.filter(o => o.type !== 'sms' && o.bookingId && o.at > E.addD(today, -20) && o.at < E.addD(today, -3)).sort((a, b) => (a.at < b.at ? -1 : 1)).pop(); if (g) { g.to = String(g.to).replace(/@.*/, '@gmial.com'); g.event = 'bounced'; g.events = ['bounced']; } }
+    { const g = out.find(o => /@gmial.com$/.test(o.to || '')); if (g) { const at = new Date(new Date(g.at).getTime() + 864e5).toISOString(); if (at < NOW) { const c = { ...g, id: g.id + 'r', at, done: at, retryOf: g.id }; g.retried = c.id; out.push(c); } } }
     db.showcaseRef = show ? show.ref : '';
     return out.sort((a, b) => (a.at < b.at ? -1 : 1));
   }

@@ -776,9 +776,9 @@
   // v = a vouchers.json record { code, value, paid, buyer, buyerEmail, recipient, email, message, design, send:'them'|'me', sendOn, method, sold, expires }
   // returns { subject, body, design, heading, image } or null when the template is switched off
   // how something was paid, in words (user 2026-11-30: Apple Pay, Google Pay, PayPal and PayPal Pay in 3 added)
-  E.PAY_NAMES = { card: 'Card', applepay: 'Apple Pay', googlepay: 'Google Pay', paypal: 'PayPal', paypal3: 'PayPal Pay in 3', klarna: 'Klarna', 'card terminal': 'Card machine', cash: 'Cash', 'bank transfer': 'Bank transfer', voucher: 'Gift voucher', free: 'No charge' };
+  E.PAY_NAMES = { card: 'Card', applepay: 'Apple Pay', googlepay: 'Google Pay', bank: 'Pay by bank', paypal: 'PayPal', paypal3: 'PayPal Pay in 3', klarna: 'Klarna', 'card terminal': 'Card machine', cash: 'Cash', 'bank transfer': 'Bank transfer', voucher: 'Gift voucher', free: 'No charge' };
   E.payName = m => E.PAY_NAMES[m] || m || '';
-  E.ONLINE_PAY = ['card', 'applepay', 'googlepay', 'paypal', 'paypal3', 'klarna'];   // taken through Stripe, so refunded through Stripe
+  E.ONLINE_PAY = ['card', 'applepay', 'googlepay', 'bank', 'paypal', 'paypal3', 'klarna'];   // taken through Stripe, so refunded through Stripe
   E.voucherMail = (cfg, key, v, site) => {
     const tp = ((cfg.emails || {}).templates || {})[key]; if (!tp || tp.on === false) return null;
     const money = n => '£' + (+n || 0).toLocaleString('en-GB', { minimumFractionDigits: Math.round((+n || 0) * 100) % 100 ? 2 : 0, maximumFractionDigits: 2 });

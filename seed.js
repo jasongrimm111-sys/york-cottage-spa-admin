@@ -100,6 +100,12 @@
           b.guestList.forEach(g => { g.included = null; }); { const rp = E.plan(cfg, ix, b); b.items = rp.ok ? rp.items : (b.items || []).filter(i => !/-inc\d*$/.test(i.key)); }
           b.quote = E.quote(cfg, b, E.addD(date, -30)); b.channel.price = b.quote.total;
           b.payments =b.payments.filter(p => p.kind !== 'payment').concat([{ id: 'ch' + n, at: created, amount: b.quote.total, method: nm, kind: 'payment', by: nm, note: 'Collected by ' + nm }]); }
+        if (!b.channel && b.guests >= 3 && b.source === 'web' && b.status === 'confirmed' && (off >= 0 ? n % 2 === 1 : n % 5 === 1) && b.payments.length === 1 && b.payments[0].kind === 'payment') {
+          const pay = b.payments[0], tot = pay.amount, each = Math.floor(tot / b.guests * 100) / 100, mail = x => String(x).toLowerCase().replace(/[^a-z]+/g, '.').replace(/^\.|\.$/g, '') + '@example.com';
+          b.split = b.guestList.map((g, i) => ({ guest: i, name: g.name, email: i ? mail(g.name) : b.customer.email, amount: i ? each : Math.round((tot - each * (b.guests - 1)) * 100) / 100, paid: i === 0 || off < 0 || i % 2 === 1 }));
+          b.splitDue = new Date(new Date(created).getTime() + 48 * 36e5).toISOString();
+          b.payments = b.split.filter(x => x.paid).map((x, i) => ({ id: 'sp' + n + '_' + i, at: created, amount: x.amount, method: pay.method, kind: 'payment', note: 'Share: ' + x.name }));
+        }
         b.history.push({ at: created, by: b.channel ? b.channel.name : b.source === 'web' ? 'Website' : 'Sample staff', what: b.channel ? 'Booked on ' + b.channel.name + ' (through Beds24)' : 'Booking made' });
         const ck = email; cust[ck] = cust[ck] || { email, first, last, phone: b.customer.phone, marketing: rnd() < .5, notes: '', tags: [] };
         bookings.push(b); if (E.live(b)) E.addToIndex(cfg, ix, b);
