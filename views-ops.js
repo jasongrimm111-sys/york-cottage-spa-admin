@@ -45,17 +45,31 @@
     return { to: (b.customer || {}).email, subject: fill(tp.subject), body };
   };
   // exactly what an email said and who it went to (user 2026-11-27)
+  // one window for every email preview: the email itself on the left, the details beside it (they stay put while the email scrolls;
+  // on a phone they sit above it, folded away). facts: [[label, html], …]; actions: [[label, fn, 'pri'?], …]
+  A.mailView = ({ title, html, text, facts = [], note = '', status = '', actions = [], kind = 'Email', ok = 'Close' }) => {
+    const list = facts.filter(f => f && f[1]);
+    const side = `<div class="mv-facts">${list.map(([k, v]) => `<div><span>${k}</span><div>${v}</div></div>`).join('')}</div>`;
+    return A.modal({ title: `${title}`, size: 'mailx', ok, cancel: '', body: `<div class="mv"><div class="mv-mail">
+        ${html ? `<iframe class="mail-frame" data-mp="html" title="Email preview" sandbox="allow-popups allow-same-origin" scrolling="no" srcdoc="${esc(html)}"></iframe>` : ''}${text ? `<pre class="mail-body" data-mp="text" ${html ? 'hidden' : ''}>${esc(text)}</pre>` : ''}</div>
+      <aside class="mv-side"><div class="mv-stick"><div class="mv-top"><span class="eyebrow">${kind}</span>${status}</div>${note ? `<p class="mv-note">${note}</p>` : ''}
+        ${list.length ? `<details class="mv-det" ${innerWidth > 860 ? 'open' : ''}><summary>Details</summary>${side}</details>` : ''}
+        ${html && text ? '<div class="seg mail-tabs"><button type="button" class="on" data-mt="html">As they see it</button><button type="button" data-mt="text">Plain text</button></div>' : ''}
+        ${actions.length ? `<div class="mv-acts">${actions.map(([t, , c], i) => `<button type="button" class="btn ${c || ''}" data-mva="${i}">${t}</button>`).join('')}</div>` : ''}</div></aside></div>`,
+      onOpen: (m, close) => { $$('[data-mt]', m).forEach(x => x.onclick = () => { $$('[data-mt]', m).forEach(y => y.classList.toggle('on', y === x)); $$('[data-mp]', m).forEach(y => y.hidden = y.dataset.mp !== x.dataset.mt); });
+        $$('[data-mva]', m).forEach(x => x.onclick = () => actions[+x.dataset.mva][1](close)); $$('.mv-side a[href^="#/"]', m).forEach(x => x.addEventListener('click', () => close(null))); A.fitMail(m); } });
+  };
+  A.mailHtml = o => window.YCEmail ? YCEmail.emailHtml(o.body || '', { site: A.siteURL(), business: A.cfg().business, subject: o.subject, design: o.design, internal: !!o.internal, ...(o.template && !o.internal && YCEmail.templateLook ? YCEmail.templateLook((A.cfg().emails.templates || {})[o.template], A.siteURL()) : {}) }) : '';
+  const badgeFor = o => { const L = A.mailLabel && A.mailState ? A.mailLabel[A.mailState(o)] : null; return L ? `<span class="badge ${L[1]}">${L[0]}</span>` : `<span class="badge">${esc(o.status || '')}</span>`; };
   A.mailModal = o => {
-    if (A.mailRetry && ['bounced', 'failed'].includes(A.mailState && A.mailState(o)) && !o.retried) setTimeout(() => { const f = [...document.querySelectorAll('.modal .m-f')].pop(); if (f && !f.querySelector('[data-rsend]')) { const bt = document.createElement('button'); bt.className = 'btn'; bt.dataset.rsend = '1'; bt.textContent = 'Send again'; bt.onclick = () => A.mailRetry(o); f.insertBefore(bt, f.lastElementChild); } }, 50);
-    const cfg = A.cfg(), st = { sent: 'Sent', done: 'Sent', queued: 'Waiting to send', waiting: 'Waiting for email set-up', failed: 'Failed', skipped: 'Not sent (sample guest)', demo: 'Demo (not sent)' }[o.status] || o.status;
-    const from = o.from || `${(cfg.emails || {}).fromName || cfg.business.name} <the sending address once email is set up>`, reply = o.replyTo || (cfg.emails || {}).replyTo || cfg.business.email;
-    const row = (k, v) => v ? `<dt>${k}</dt><dd>${v}</dd>` : '';
-    if (o.type === 'sms') return A.modal({ title: 'Text message', ok: 'Close', cancel: '', body: `<dl class="kv mail-h">${row('From', esc(o.from || (cfg.sms || {}).sender || 'YorkCottage'))}${row('To', esc(o.to || ''))}${row('Created', `${ft(o.at)}${o.by ? ' · by ' + esc(o.by) : ''}`)}${row('Sent', o.done ? ft(o.done) : '')}${row('Status', `<span class="badge ${o.status === 'sent' ? 'ok' : o.status === 'failed' ? 'bad' : 'info'}">${esc(st)}</span>${o.error ? ' <span class="small muted">' + esc(o.error) + '</span>' : ''}`)}${row('Booking', o.ref ? `<a href="#/booking/${o.bookingId || ''}">${esc(o.ref)}</a>` : '')}</dl><div class="sms-bubble">${esc(o.body || '')}</div><p class="small muted">${(o.body || '').length} characters · ${Math.ceil((o.body || '').length / 153) || 1} text${(o.body || '').length > 160 ? 's' : ''}</p>` });
-    return A.modal({ title: esc(o.subject || o.type), size: 'wide', ok: 'Close', cancel: '', body: `<dl class="kv mail-h">${row('From', esc(from))}${row('To', esc(o.to || ''))}${row('Reply-to', esc(reply))}${row('Subject', `<b>${esc(o.subject || '')}</b>`)}${row('Created', `${ft(o.at)}${o.by ? ' · by ' + esc(o.by) : ''}`)}${row('Sent', o.done ? ft(o.done) : '')}${row('Status', `<span class="badge ${o.status === 'sent' || o.status === 'done' ? 'ok' : o.status === 'failed' ? 'bad' : 'info'}">${esc(st)}</span>${o.error ? ' <span class="small muted">' + esc(o.error) + '</span>' : ''}`)}${row('Booking', o.ref ? `<a href="#/booking/${o.bookingId || ''}">${esc(o.ref)}</a>` : '')}${row('Kind', o.type === 'paylink' ? 'Email with a payment link' : '')}</dl>
-      ${window.YCEmail ? `<div class="seg mail-tabs" style="margin:4px 0 10px"><button type="button" class="on" data-mt="html">As they see it</button><button type="button" data-mt="text">Plain text</button></div>
-      <iframe class="mail-frame" data-mp="html" title="Email preview" sandbox="allow-popups allow-same-origin" scrolling="no" srcdoc="${esc(YCEmail.emailHtml(o.body || '', { site: A.siteURL(), business: cfg.business, subject: o.subject, design: o.design, internal: !!o.internal, ...(o.template && !o.internal && YCEmail.templateLook ? YCEmail.templateLook((cfg.emails.templates || {})[o.template], A.siteURL()) : {}) }))}"></iframe>` : ''}
-      <pre class="mail-body" data-mp="text" ${window.YCEmail ? 'hidden' : ''}>${esc(o.body || '')}</pre>`,
-      onOpen: m => { $$('[data-mt]', m).forEach(b => b.onclick = () => { $$('[data-mt]', m).forEach(x => x.classList.toggle('on', x === b)); $$('[data-mp]', m).forEach(x => x.hidden = x.dataset.mp !== b.dataset.mt); }); A.fitMail(m); } });
+    const cfg = A.cfg(), from = o.from || `${(cfg.emails || {}).fromName || cfg.business.name} (the sending address, once email is set up)`, reply = o.replyTo || (cfg.emails || {}).replyTo || cfg.business.email;
+    const evs = [...new Set(o.events || [])].filter(e => ['delivered', 'opened', 'clicked', 'bounced', 'complained'].includes(e)).map(e => e[0].toUpperCase() + e.slice(1)).join(', ');
+    const vo = o.voucher && (A.DB().vouchers || []).some(v => v.code === o.voucher), facts = [['To', esc(o.to || '')], ['From', esc(o.type === 'sms' ? o.from || (cfg.sms || {}).sender || 'YorkCottage' : from)], o.type === 'sms' ? null : ['Replies go to', esc(reply)],
+      ['Created', ft(o.at) + (o.by ? '<small>by ' + esc(o.by) + '</small>' : '')], ['Sent', o.done ? ft(o.done) : ''], ['What happened', evs], ['Problem', o.error ? esc(o.error) : ''], ['Sent again', o.retried ? 'Yes' : ''],
+      ['Booking', o.ref ? `<a href="#/booking/${esc(o.bookingId || '')}">${esc(o.ref)}</a>` : ''], ['Gift voucher', vo ? `<a href="#/vouchers">${esc(o.voucher)}</a>` : esc(o.voucher || '')], ['Kind', o.type === 'paylink' ? 'Has a payment link' : '']];
+    const failed = A.mailRetry && A.mailState && ['bounced', 'failed'].includes(A.mailState(o)) && !o.retried, actions = failed ? [['Send again', () => A.mailRetry(o), 'pri']] : [];
+    if (o.type === 'sms') return A.modal({ title: 'Text message', ok: 'Close', cancel: '', body: `<div class="mv-top"><span class="eyebrow">Text message</span>${badgeFor(o)}</div><div class="sms-bubble">${esc(o.body || '')}</div><p class="small muted">${(o.body || '').length} characters · ${Math.ceil((o.body || '').length / 153) || 1} text${(o.body || '').length > 160 ? 's' : ''}</p><div class="mv-facts">${facts.filter(f => f && f[1]).map(([k, v]) => `<div><span>${k}</span><div>${v}</div></div>`).join('')}</div>` });
+    return A.mailView({ title: esc(o.subject || o.type), html: A.mailHtml(o), text: o.body || '', facts, status: badgeFor(o), actions });
   };
   A.mailRows = list => list.length ? `<div class="list">${list.slice().reverse().map(o => `<div class="li click" data-mail="${o.id}"><span class="grow"><b>${o.type === 'sms' ? '💬 Text: ' + esc((o.body || '').slice(0, 60)) + ((o.body || '').length > 60 ? '…' : '') : esc(o.subject || o.template)}</b><span class="small muted">${ft(o.at)} · ${esc(o.to || '')}${o.by ? ' · ' + esc(o.by) : ''}</span></span><span class="badge ${o.status === 'sent' || o.status === 'done' ? 'ok' : o.status === 'failed' ? 'bad' : 'info'}">${o.status === 'demo' ? 'Demo' : o.status === 'skipped' ? 'not sent' : o.status}</span></div>`).join('')}</div>` : '<p class="muted">No emails yet.</p>';
   // the email preview is as tall as the email, so only the box scrolls (user 2026-11-28)
@@ -85,7 +99,7 @@
     const m = A.renderEmail(key, b, extra); if (!m || !m.to) { A.toast(sms ? 'Text message queued (no email address)' : 'No email address on this booking'); return sms; }
     const job = St.queue({ type: key === 'pay' || key === 'balance' ? 'paylink' : key === 'hold' ? 'holdlink' : 'email', template: key, bookingId: b.id, ref: b.ref, amount: extra.amount, ...m });
     (b.emails = b.emails || []).push({ at: job.at, template: key, subject: m.subject, outbox: job.id });
-    if (show && St.S.mode === 'demo') await A.modal({ title: 'Email preview', size: 'wide', ok: 'Done', cancel: '', body: `<div class="note info">Demo: in the live portal this is sent by email${key === 'pay' || key === 'balance' ? ', with a real Stripe payment link once Stripe is connected' : ''}.</div><div class="kv"><dt>To</dt><dd>${esc(m.to)}</dd><dt>Subject</dt><dd><b>${esc(m.subject)}</b></dd></div><pre style="white-space:pre-wrap;font-family:inherit;background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px">${esc(m.body)}</pre>` });
+    if (show && St.S.mode === 'demo') await A.mailView({ title: esc(m.subject), html: A.mailHtml(job), text: m.body, ok: 'Done', status: '<span class="badge">Demo</span>', note: 'In the live portal this is sent by email' + (key === 'pay' || key === 'balance' ? ', with a real Stripe payment link once Stripe is connected' : '') + '.', facts: [['To', esc(m.to)], ['Booking', esc(b.ref || '')]] });
     return job;
   };
 
@@ -863,7 +877,7 @@
           const w = DB.waitlist.find(x => x.id === b.dataset.wlmail);
           const body = `Hello ${w.name.replace(/^Sample: /, '').split(' ')[0]},\n\nGood news: a space has come up for ${A.pname(w.product)} on ${fdy(w.date)}. Reply to this email or call 01933 580 100 to book it.\n\nYork Cottage Spa`;
           St.queue({ type: 'email', to: w.email, subject: 'A space has come up at York Cottage', body });
-          if (St.S.mode === 'demo') await A.modal({ title: 'Email preview', ok: 'Done', cancel: '', body: `<div class="kv"><dt>To</dt><dd>${esc(w.email)}</dd></div><pre style="white-space:pre-wrap;font-family:inherit;background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px">${esc(body)}</pre>` });
+          if (St.S.mode === 'demo') await A.mailView({ title: 'A space has come up at York Cottage', html: A.mailHtml({ subject: 'A space has come up at York Cottage', body }), text: body, ok: 'Done', status: '<span class="badge">Demo</span>', note: 'In the live portal this is sent by email.', facts: [['To', esc(w.email)]] });
           w.emailed = new Date().toISOString(); A.change('waitlist'); A.toast('Email queued');
         });
       } };

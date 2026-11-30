@@ -163,7 +163,7 @@
           if (!r) return; cfg.business.foodSupplierEmail = r.to; A.change('cfg');
           const body = `Hello,\n\nHere is York Cottage’s food order for the next two weeks:\n\n${rows.filter(x => Object.keys(x.o).length).map(x => `${fdy(x.d)}: ${Object.entries(x.o).map(([k, n]) => `${n} × ${name(k)}`).join(', ')}${x.notes.length ? '\n  Dietary: ' + x.notes.join('; ') : ''}`).join('\n')}\n\nThank you,\nYork Cottage Spa`;
           St.queue({ type: 'email', to: r.to, subject: 'York Cottage food order', body });
-          if (St.S.mode === 'demo') await A.modal({ title: 'Email preview', ok: 'Done', cancel: '', size: 'wide', body: `<pre style="white-space:pre-wrap;font-family:inherit;background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px">${esc(body)}</pre>` }); else A.toast('Order queued');
+          if (St.S.mode === 'demo') await A.mailView({ title: 'York Cottage food order', html: A.mailHtml({ subject: 'York Cottage food order', body }), text: body, ok: 'Done', status: '<span class="badge">Demo</span>', note: 'In the live portal this is sent by email.', facts: [['To', esc(r.to)]] }); else A.toast('Order queued');
         };
       } };
   }

@@ -21,6 +21,7 @@
   };
   const LABEL = { bounced: ['Bounced', 'bad'], failed: ['Failed', 'bad'], waiting: ['Waiting for email set-up', 'warn'], queued: ['Waiting to send', 'info'], skipped: ['Not sent (sample guest)', ''], demo: ['Demo (not sent)', ''],
     clicked: ['Clicked', 'ok'], opened: ['Opened', 'ok'], delivered: ['Delivered', 'ok'], sent: ['Sent', ''] };
+  A.mailLabel = LABEL;
   const typeOf = o => o.type === 'sms' ? 'texts' : o.internal ? 'team' : o.campaign ? 'marketing' : GROUP(o.template || '');
   const TYPES = [['all', 'All types'], ['bookings', 'Bookings'], ['vouchers', 'Gift vouchers'], ['marketing', 'Marketing'], ['waitlist', 'Waitlist'], ['team', 'Team alerts'], ['texts', 'Text messages'], ['other', 'Other']];
   const STATES = [['all', 'Any status'], ['problems', 'Problems (bounced, failed)'], ['waiting', 'Waiting to send'], ['sent', 'Sent'], ['delivered', 'Delivered'], ['opened', 'Opened or clicked']];
