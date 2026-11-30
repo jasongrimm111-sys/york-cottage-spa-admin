@@ -33,11 +33,12 @@
   // opt.design picks the colours, the same four as the website's voucher designs.
   const CARD = { sage: { bg: '#2f3b32', ink: '#f6f1e9', soft: '#c9d3c4', gold: '#e3c9a8', line: 'rgba(246,241,233,.28)' }, clay: { bg: '#a8694c', ink: '#fffaf4', soft: '#f3dccd', gold: '#fff1e2', line: 'rgba(255,250,244,.35)' },
     linen: { bg: '#efe6d8', ink: '#2a302a', soft: '#6b6f68', gold: '#9a5d3f', line: 'rgba(42,48,42,.22)' }, winter: { bg: '#1f2b3a', ink: '#f4efe6', soft: '#b9c3cf', gold: '#e6c98f', line: 'rgba(244,239,230,.28)' } };
-  function giftCard(lines, design) {
+  function giftCard(lines, design, site) {
     const f = {}; lines.slice(1).forEach(l => { const m = l.match(ROW); if (m) f[m[1].trim().toLowerCase()] = m[2].trim(); });
+    const lotus = String(site || '').replace(/\/?$/, '/') + 'img/email/card-lotus-' + (design === 'linen' ? 'd' : 'w') + '.png';
     const c = CARD[design] || CARD.sage, F = 'Arial,Helvetica,sans-serif', G = "Georgia,'Times New Roman',serif";
     const small = t => `<div style="font:700 11px/1.4 ${F};letter-spacing:.22em;text-transform:uppercase;color:${c.soft}">${t}</div>`;
-    return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:4px 0 22px"><tr><td bgcolor="${c.bg}" style="background:${c.bg};border-radius:18px;padding:26px 28px 24px">
+    return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:4px 0 22px"><tr><td bgcolor="${c.bg}" background="${esc(lotus)}" style="background-color:${c.bg};background-image:url('${esc(lotus)}');background-repeat:no-repeat;background-position:right bottom;background-size:260px auto;border-radius:18px;padding:26px 28px 24px">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="vertical-align:top">${small('York Cottage Spa')}<div style="font:italic 400 18px/1.3 ${G};color:${c.ink};margin-top:4px">Gift voucher</div></td>
         <td align="right" style="vertical-align:top;font:400 44px/1 ${G};color:${c.gold};white-space:nowrap">${esc(f.value || '')}</td></tr></table>
       ${f.for || f.from ? `<div style="margin-top:22px;font:400 17px/1.5 ${G};color:${c.ink}">${f.for ? 'For <b style="font-weight:600">' + esc(f.for) + '</b>' : ''}${f.for && f.from ? ' &nbsp;·&nbsp; ' : ''}${f.from ? 'From <b style="font-weight:600">' + esc(f.from) + '</b>' : ''}</div>` : ''}
@@ -48,11 +49,11 @@
     </td></tr></table>`;
   }
   const isPanel = lines => lines.length > 1 && /:\s*$/.test(lines[0]) && lines[0].length < 40 && !/https?:/.test(lines[0]);
-  function bodyHtml(text, design) {
+  function bodyHtml(text, design, site) {
     const paras = String(text || '').replace(/\r/g, '').trim().split(/\n{2,}/);
     return paras.map(p => {
       const lines = p.split('\n');
-      if (isPanel(lines) && /^(your )?gift voucher:s*$/i.test(lines[0].trim())) return giftCard(lines, design);
+      if (isPanel(lines) && /^(your )?gift voucher:s*$/i.test(lines[0].trim())) return giftCard(lines, design, site);
       if (isPanel(lines)) return panel(lines);
       // a paragraph that is just "Label: link" becomes a button
       if (lines.length === 1) { const m = lines[0].match(BTN); if (m) return button(m[1].replace(/ before someone else does/i, '').replace(/^Please complete your consultation form before you arrive$/i, 'Fill in your consultation form'), m[2]); }
@@ -80,7 +81,7 @@
     <tr><td align="center" style="padding:6px 0 22px"><a href="${esc(site)}" style="text-decoration:none"><img src="${esc(logo)}" width="252" height="56" alt="${esc(b.name || 'York Cottage Spa')}" style="display:block;border:0;width:252px;height:auto"></a></td></tr>
     <tr><td style="background:#ffffff;border:1px solid #e8e1d5;border-radius:18px;padding:${opt.image ? '0 0 18px' : '30px 30px 18px'};overflow:hidden">
       ${opt.image ? `<img src="${esc(opt.image)}" width="600" alt="" style="display:block;width:100%;max-width:600px;height:auto;border:0;border-radius:18px 18px 0 0;margin:0 0 26px">` : ''}
-      <div style="${opt.image ? 'padding:0 30px' : ''}">${opt.heading ? `<h1 style="margin:0 0 14px;font:500 30px/1.2 Georgia,'Times New Roman',serif;color:#2a302a">${esc(opt.heading)}</h1>` : ''}${bodyHtml(text, opt.design)}${opt.button && opt.button.url ? `<div style="margin:4px 0 12px">${button(opt.button.label || 'Book now', opt.button.url)}</div>` : ''}</div></td></tr>
+      <div style="${opt.image ? 'padding:0 30px' : ''}">${opt.heading ? `<h1 style="margin:0 0 14px;font:500 30px/1.2 Georgia,'Times New Roman',serif;color:#2a302a">${esc(opt.heading)}</h1>` : ''}${bodyHtml(text, opt.design, site)}${opt.button && opt.button.url ? `<div style="margin:4px 0 12px">${button(opt.button.label || 'Book now', opt.button.url)}</div>` : ''}</div></td></tr>
     <tr><td align="center" style="padding:22px 10px 6px;font:400 13px/1.6 Arial,Helvetica,sans-serif;color:#6b6f68">
       <div style="font:600 14px/1.4 Arial,Helvetica,sans-serif;color:#2a302a;margin-bottom:4px">${esc(b.name || 'York Cottage Spa')}</div>
       ${contact ? `<div>${contact}</div>` : ''}

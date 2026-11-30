@@ -1505,3 +1505,24 @@ button:has(> .cflag){position:relative;overflow:visible}
 @media (max-width:860px){.vsell{grid-template-columns:1fr}.vs-prev{order:-1}.vs-stick{position:static}}
 .vs-chips{display:flex;flex-wrap:wrap;gap:6px}
 .vs-prev{align-self:stretch}.vs-date .fld{max-width:240px}
+/* one gift voucher (2026-11-30): voucher and facts on the left, emails / spending / changes on the right */
+.vman{display:grid;grid-template-columns:330px minmax(0,1fr);gap:26px;align-items:start}
+.vm-side .vcard{margin-top:0}
+.vm-bal{margin-top:14px;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.vm-bal-h{display:flex;align-items:baseline;gap:8px}.vm-bal-h b{font-family:var(--serif);font-size:30px;font-weight:500}.vm-bal-h span{color:var(--muted);font-size:14px}
+.vm-bar{height:6px;border-radius:99px;background:var(--sand);margin:8px 0 10px;overflow:hidden}.vm-bar i{display:block;height:100%;background:var(--forest);border-radius:99px}
+.vm-bal-f{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.vm-facts{margin-top:12px}
+.vm-row{display:grid;grid-template-columns:78px 1fr;gap:10px;padding:9px 2px;border-bottom:1px solid var(--line);font-size:14px}.vm-row:last-child{border-bottom:0}
+.vm-row > span{color:var(--muted);font-size:13px}
+.vm-main section{border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:14px;background:#fff}
+.vm-h{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.vm-h h3{font-family:var(--serif);font-size:21px;font-weight:500;margin:0}.vm-h span{display:flex;gap:8px;flex-wrap:wrap}
+.vm-log > div{padding:7px 0;border-bottom:1px solid var(--line)}.vm-log > div:last-child{border-bottom:0}
+@media (max-width:860px){.vman{grid-template-columns:1fr}}
+
+/* the lotus behind the voucher previews, as on the website and in the emails */
+.vcard{position:relative;overflow:hidden;background-repeat:no-repeat}
+.vcard::after{content:"";position:absolute;right:0;bottom:0;width:62%;aspect-ratio:260/190;background:url("img/email-card-lotus-w.png") right bottom/100% auto no-repeat;pointer-events:none}
+.vcard.d-linen::after{background-image:url("img/email-card-lotus-d.png")}
+.vcard > *{position:relative;z-index:1}

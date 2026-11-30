@@ -132,27 +132,68 @@
           A.refresh();
         };
         const vq = $('#vq', el); if (vq) { vq.oninput = () => { F.q = vq.value; clearTimeout(A._vqT); A._vqT = setTimeout(() => { A.refresh(); const q = $('#vq'); q.focus(); q.setSelectionRange(q.value.length, q.value.length); }, 250); }; $('#vs', el).onchange = e => { F.st = e.target.value; A.refresh(); }; }
+        // one voucher (user 2026-11-30 "make the manage page better"): the voucher as they see it, what's left, who it's from and for,
+        // how it was delivered, its emails (resend to recipient / buyer / other), what it's been spent on, and changes, all in one place
         $$('[data-v]', el).forEach(b => b.onclick = async () => {
-          const v = DB.vouchers.find(x => x.id === b.dataset.v);
-          const mails = () => A.DB().outbox.filter(o => o.voucher === v.code), mailBox = () => `${A.mailRows(mails())}${v.send === 'them' && v.sendOn && !v.sentAt ? `<p class="small muted" style="margin-top:6px">The voucher is due to be emailed to ${esc(v.email)} on ${fdy(v.sendOn)}, in the morning.</p>` : ''}`;
+          const v = DB.vouchers.find(x => x.id === b.dataset.v); if (!v) return;
+          const okEmail = s => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(s || '').trim());
+          const mails = () => A.DB().outbox.filter(o => o.voucher === v.code);
+          const log = () => A.DB().audit.filter(x => (x.what || '').includes(v.code)).slice(-6).reverse();
+          const left = () => Math.max(0, +v.balance || 0), pct = () => Math.round(100 * left() / Math.max(1, +v.value || 0));
+          const days = Math.round((new Date(v.expires + 'T12:00:00') - new Date(today() + 'T12:00:00')) / 864e5);
+          const delivery = () => v.send === 'them' ? (v.sentAt ? `Emailed to ${esc(v.recipient || 'them')} on ${fdy(v.sentAt.slice(0, 10))}` : v.sendOn ? `Will be emailed to ${esc(v.recipient || 'them')} on <b>${fdy(v.sendOn)}</b>` : `Emailed to ${esc(v.recipient || 'them')}`)
+            : v.send === 'me' ? 'Emailed to the buyer to pass on' : v.send === 'none' ? 'Printed or handed over here' : v.email ? 'Emailed to ' + esc(v.email) : 'Not emailed';
+          const card = () => `<div class="vcard d-${esc(v.design || 'sage')}"><div class="vc-top"><div><small>York Cottage Spa</small><i>Gift voucher</i></div><b>${gbp(v.value)}</b></div>
+            <div class="vc-who">${v.recipient ? 'For <b>' + esc(v.recipient) + '</b>' : ''}${v.buyer ? (v.recipient ? ' · ' : '') + 'From <b>' + esc(v.buyer) + '</b>' : ''}</div>${v.message ? `<p class="vc-msg">${esc(v.message)}</p>` : ''}
+            <div class="vc-foot"><div><small>Code</small><span class="tnum">${esc(v.code)}</span></div><div class="r"><small>Valid until</small><span>${fdy(v.expires)}</span></div></div></div>`;
+          const row = (k, val) => val ? `<div class="vm-row"><span>${k}</span><div>${val}</div></div>` : '';
+          const body = () => `<div class="vman"><div class="vm-side">${card()}
+              <div class="vm-bal"><div class="vm-bal-h"><b class="tnum">${gbp(left(), 2)}</b><span>left of ${gbp(v.value)}</span></div><div class="vm-bar"><i style="width:${pct()}%"></i></div>
+                <div class="vm-bal-f"><span class="badge ${v.status === 'active' ? 'ok' : v.status === 'void' ? 'bad' : ''}">${esc(v.status)}</span><span class="small muted">${v.status === 'active' ? (days < 0 ? 'Expired' : days <= 30 ? `Expires in ${days} day${days === 1 ? '' : 's'}` : `Expires ${fdy(v.expires)}`) : ''}</span></div></div>
+              <div class="vm-facts">${row('Bought', `${fdy(v.sold)} · ${gbp(v.paid || 0)}${v.method ? ' by ' + esc(v.method) : ''}${v.by ? `<div class="small muted">by ${esc(v.by)}</div>` : ''}`)}
+                ${row('From', `${esc(v.buyer || '—')}${v.buyerEmail ? `<div class="small muted">${esc(v.buyerEmail)}</div>` : ''}`)}
+                ${row('For', `${esc(v.recipient || '—')}${v.send === 'them' && v.email ? `<div class="small muted">${esc(v.email)}</div>` : ''}`)}
+                ${row('Delivery', delivery())}</div></div>
+            <div class="vm-main">
+              <section><div class="vm-h"><h3>Emails</h3><span><button type="button" class="btn sm" data-rs="voucher">${A.ic.mail} Resend the voucher</button><button type="button" class="btn sm" data-rs="voucherReceipt">${A.ic.mail} Resend the receipt</button></span></div>
+                ${mails().length ? A.mailRows(mails()) : '<p class="muted small">No emails for this voucher yet.</p>'}<p class="small muted" style="margin-top:6px">Click an email to see it exactly as they received it.</p></section>
+              <section><div class="vm-h"><h3>Spent</h3>${v.status === 'active' && left() > 0 ? '<button type="button" class="btn sm" id="vmUse">' + A.ic.plus + ' Take it off a bill</button>' : ''}</div>
+                ${(v.uses || []).length ? `<div class="list">${v.uses.slice().reverse().map(u => `<div class="li"><span class="grow"><b>${esc(u.ref || 'Used')}</b><span class="small muted">${ft(u.at)}${u.via === 'online' ? ' · online booking' : u.by ? ' · ' + esc(u.by) : ''}</span></span><b class="tnum">−${gbp(u.amount, 2)}</b></div>`).join('')}</div>` : '<p class="muted small">Not spent yet.</p>'}</section>
+              <section><div class="vm-h"><h3>Details</h3><button type="button" class="btn sm" id="vmEdit">${A.ic.edit} Change details</button></div>
+                ${log().length ? `<div class="vm-log">${log().map(x => `<div><span class="small muted">${ft(x.at)} · ${esc(x.by || '')}</span><div class="small">${esc(x.what.replace('Voucher ' + v.code + ': ', '').replace('Voucher ' + v.code + ' ', ''))}</div></div>`).join('')}</div>` : '<p class="muted small">No changes yet.</p>'}</section>
+            </div></div>`;
+          let M = null;
+          const redraw = () => { if (!M) return; $('.m-b', M).innerHTML = body(); wireM(M); A.fitMail && A.fitMail(); };
           const resend = async key => {
             const opts = [], buyer = (v.buyerEmail || '').trim(), orig = (v.send === 'them' ? v.email || '' : '').trim();
             if (orig && orig.toLowerCase() !== buyer.toLowerCase()) opts.push(['orig', `${v.recipient || 'The recipient'} (${orig})`]);
             if (buyer) opts.push(['buyer', `${v.buyer || 'The buyer'}, who bought it (${buyer})`]); opts.push(['other', 'Another email address']);
-            const r2 = await A.modal({ title: key === 'voucher' ? 'Resend the voucher' : 'Resend the receipt', ok: 'Send', body: `<p class="muted" style="margin-bottom:10px">${key === 'voucher' ? 'The gift email with the voucher, as the recipient gets it.' : 'The buyer’s receipt, with a copy of the voucher.'}</p>${A.f.sel('to', 'Send it to', opts[0][0], opts)}<div id="rsOther" ${opts[0][0] === 'other' ? '' : 'hidden'}>${A.f.text('other', 'Email address', '', { type: 'email' })}</div>`,
+            const to = await A.modal({ title: key === 'voucher' ? 'Resend the voucher' : 'Resend the receipt', ok: 'Send', body: `<p class="muted" style="margin-bottom:10px">${key === 'voucher' ? 'The gift email with the voucher, as the recipient gets it.' : 'The buyer’s receipt, with a copy of the voucher.'}</p>${A.f.sel('to', 'Send it to', opts[0][0], opts)}<div id="rsOther" ${opts[0][0] === 'other' ? '' : 'hidden'}>${A.f.text('other', 'Email address', '', { type: 'email' })}</div>`,
               onOpen: m => { const sel = $('[data-k=to]', m); sel.onchange = () => { $('#rsOther', m).hidden = sel.value !== 'other'; }; },
-              onOk: m => { const x = A.read(m), to = x.to === 'orig' ? orig : x.to === 'buyer' ? buyer : String(x.other || '').trim(); if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(to)) throw new Error('Enter a valid email address'); return to; } });
-            if (!r2) return; const ml = E.voucherMail(A.cfg(), key, v, A.siteURL()); if (!ml) return A.toast('That email is switched off in Emails → Templates');
-            St.queue({ type: 'email', template: key, to: r2, subject: ml.subject, body: ml.body, design: ml.design, voucher: v.code });
-            A.change('vouchers', null, `Voucher ${v.code}: ${key === 'voucher' ? 'voucher' : 'receipt'} resent to ${r2}`); A.toast(St.S.mode === 'demo' ? 'Queued (demo: not really sent)' : 'Sent');
-            const box = document.getElementById('vMails'); if (box) { box.innerHTML = mailBox(); A.wireMail(box); } };
-          const r = await A.modal({ title: 'Voucher ' + v.code, size: 'wide', ok: 'Save', onOpen: m => { A.wireMail(m); $('#rsV', m).onclick = () => resend('voucher'); $('#rsR', m).onclick = () => resend('voucherReceipt'); }, body: `<p>${esc(v.name)} · bought by ${esc(v.buyer || '')} for ${esc(v.recipient || '')} on ${fdy(v.sold)}</p>
-            <div class="card-h" style="margin:14px 0 6px"><h3>Emails</h3><span style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn sm" id="rsV">${A.ic.mail} Resend the voucher</button><button type="button" class="btn sm" id="rsR">${A.ic.mail} Resend the receipt</button></span></div>
-            <div id="vMails">${mails().length || (v.sendOn && !v.sentAt) ? mailBox() : '<p class="muted">No emails sent for this voucher yet.</p>'}</div><div class="card-h" style="margin:14px 0 6px"><h3>Used</h3></div>
-            ${(v.uses || []).length ? `<table class="tbl"><tbody>${v.uses.map(u => `<tr><td>${ft(u.at)}</td><td>${esc(u.ref || '')}${u.via === 'online' ? ' <span class="badge">online booking</span>' : ''}</td><td class="r">${gbp(u.amount, 2)}</td></tr>`).join('')}</tbody></table>` : '<p class="muted">Not used yet.</p>'}
-            <div class="row r3">${A.f.money('balance', 'Left', v.balance)}${A.f.date('expires', 'Expires', v.expires)}${A.f.sel('status', 'Status', v.status, ['active', 'used', 'expired', 'void'])}</div>${A.f.text('note', 'Reason for any change', '')}`, onOk: m => A.read(m) });
-          if (!r) return; const what = []; if (r.balance !== v.balance) what.push(`balance ${gbp(v.balance)} → ${gbp(r.balance)}`); if (r.expires !== v.expires) what.push(`expiry → ${r.expires}`); if (r.status !== v.status) what.push(`status → ${r.status}`);
-          Object.assign(v, { balance: r.balance, expires: r.expires, status: r.status }); A.change('vouchers', null, `Voucher ${v.code}: ${what.join(', ')}${r.note ? ' · ' + r.note : ''}`); A.refresh();
+              onOk: m => { const x = A.read(m), t = x.to === 'orig' ? orig : x.to === 'buyer' ? buyer : String(x.other || '').trim(); if (!okEmail(t)) throw new Error('Enter a valid email address'); return t; } });
+            if (!to) return; const ml = E.voucherMail(A.cfg(), key, v, A.siteURL()); if (!ml) return A.toast('That email is switched off in Emails → Templates');
+            St.queue({ type: 'email', template: key, to, subject: ml.subject, body: ml.body, design: ml.design, voucher: v.code });
+            A.change('vouchers', null, `Voucher ${v.code}: ${key === 'voucher' ? 'voucher' : 'receipt'} resent to ${to}`); A.toast(St.S.mode === 'demo' ? 'Queued (demo: not really sent)' : 'Sent'); redraw(); };
+          const use = async () => {
+            const r = await A.modal({ title: 'Take it off a bill', ok: 'Take it off', body: `<p class="muted" style="margin-bottom:10px">${gbp(left(), 2)} left on ${esc(v.code)}.</p><div class="row r2">${A.f.money('amount', 'Amount', left())}${A.f.text('ref', 'Booking reference or what for', '', { ph: 'e.g. YC-7KQ2PX' })}</div>`,
+              onOk: m => { const x = A.read(m); if (!(x.amount > 0)) throw new Error('Enter an amount'); if (x.amount > left() + 0.001) throw new Error('Only ' + gbp(left(), 2) + ' is left'); return x; } });
+            if (!r) return; (v.uses = v.uses || []).push({ at: new Date().toISOString(), amount: r.amount, ref: r.ref || '', by: St.S.user.name });
+            v.balance = Math.round((left() - r.amount) * 100) / 100; if (v.balance <= 0) v.status = 'used';
+            A.change('vouchers', null, `Voucher ${v.code}: ${gbp(r.amount, 2)} taken off${r.ref ? ' (' + r.ref + ')' : ''}, ${gbp(v.balance, 2)} left`); redraw(); };
+          const edit = async () => {
+            const DES = [['sage', 'Calm (green)'], ['clay', 'Warm (terracotta)'], ['linen', 'Classic (cream)'], ['winter', 'Festive (navy)']];
+            const r = await A.modal({ title: 'Change details', size: 'wide', body: `<div class="row r2">${A.f.text('recipient', 'For', v.recipient || '')}${A.f.text('email', 'Recipient’s email', v.send === 'them' ? v.email || '' : '', { type: 'email' })}</div>
+                <div class="row r2">${A.f.text('buyer', 'From', v.buyer || '')}${A.f.text('buyerEmail', 'Buyer’s email', v.buyerEmail || '', { type: 'email' })}</div>${A.f.area('message', 'Message on the voucher', v.message || '', { rows: 2 })}
+                <div class="row r3">${A.f.sel('design', 'Design', v.design || 'sage', DES)}${v.send === 'them' && !v.sentAt ? A.f.date('sendOn', 'Send it on', v.sendOn || '') : ''}${A.f.date('expires', 'Valid until', v.expires)}</div>
+                <div class="row r2">${A.f.money('balance', 'Left to spend', left())}${A.f.sel('status', 'Status', v.status, [['active', 'Active'], ['used', 'Used'], ['expired', 'Expired'], ['void', 'Void (cancelled)']])}</div>${A.f.text('note', 'Reason for the change (for the log)', '')}`,
+              onOk: m => { const x = A.read(m); if (x.email && !okEmail(x.email)) throw new Error('Check the recipient’s email'); if (x.buyerEmail && !okEmail(x.buyerEmail)) throw new Error('Check the buyer’s email'); return x; } });
+            if (!r) return; const what = [], lbl = { recipient: 'for', email: 'recipient’s email', buyer: 'from', buyerEmail: 'buyer’s email', message: 'message', design: 'design', sendOn: 'send date', expires: 'expiry', balance: 'balance', status: 'status' };
+            for (const k of Object.keys(lbl)) { if (!(k in r)) continue; const cur = k === 'email' ? (v.send === 'them' ? v.email || '' : '') : v[k] ?? ''; if (String(r[k] ?? '') !== String(cur)) { what.push(k === 'balance' ? `balance ${gbp(cur)} → ${gbp(r[k])}` : `${lbl[k]} changed`); if (k === 'email' && v.send !== 'them') continue; v[k] = r[k]; } }
+            if (!what.length) return A.toast('Nothing changed');
+            A.change('vouchers', null, `Voucher ${v.code}: ${what.join(', ')}${r.note ? ' · ' + r.note : ''}`); A.toast('Saved'); redraw(); };
+          const wireM = m => { A.wireMail(m); $$('[data-rs]', m).forEach(x => x.onclick = () => resend(x.dataset.rs)); const u = $('#vmUse', m); if (u) u.onclick = use; $('#vmEdit', m).onclick = edit; };
+          await A.modal({ title: `${esc(v.name)} <span class="muted tnum" style="font-size:.7em">${esc(v.code)}</span>`, size: 'xwide', ok: 'Done', cancel: '', body: body(), onOpen: m => { M = m; wireM(m); } });
+          A.refresh();
         });
         const va = $('#vaSave', el); if (va) va.onclick = () => { const r = A.read(el), am = String(r.amounts || '').split(/[^\d.]+/).map(Number).filter(n => n > 0);
           if (!am.length) return A.toast('Add at least one amount'); if (!(r.min > 0) || !(r.max > r.min)) return A.toast('Check the smallest and largest amounts');
