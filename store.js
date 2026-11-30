@@ -118,7 +118,7 @@
         payLink: site + 'pay.html?ref=' + b.ref + '&k=demo', manageLink: site + 'manage.html?ref=' + b.ref + '&m=' + String(b.date).slice(0, 7) + '&k=demo', findUs: E.findUs(cfg),
         consultLink: site + 'consult.html?ref=' + b.ref + '&k=demo', reviewLink: (cfg.business || {}).googleReviewUrl || site, reasonLine: '', refundLine: '', message: '', site } }; };
     const bks = (db.bookings || []).filter(b => b.customer && b.customer.email && b.ref && cfg.products[b.product]);
-    const many = em => bks.some(x => x.status === 'cancelled' && x.customer.email.toLowerCase() === em.toLowerCase()), okShow = b => b.status !== 'cancelled' && b.status !== 'pending' && E.addD(b.date, b.nights || 0) < today && b.date >= E.addD(today, -40);
+    const many = em => bks.some(x => x.status === 'cancelled' && x.customer.email.toLowerCase() === em.toLowerCase()), okShow = b => !b.channel && b.status !== 'cancelled' && b.status !== 'pending' && E.addD(b.date, b.nights || 0) < today && b.date >= E.addD(today, -40);
     const show = bks.find(b => okShow(b) && b.product === 'break' && many(b.customer.email)) || bks.find(b => okShow(b) && many(b.customer.email)) || bks.find(b => okShow(b) && b.product === 'break' && E.addD(b.date, b.nights || 0) < today && b.date >= E.addD(today, -40))
       || bks.find(b => b.status !== 'cancelled' && b.status !== 'pending' && E.addD(b.date, b.nights || 0) < today && b.date >= E.addD(today, -40));
     const showMail = show ? show.customer.email.toLowerCase() : '';
@@ -132,7 +132,9 @@
         push('balance', iso(E.addD(b.date, -21), '09:00'), to, Object.assign({}, v, { due: gbp(Math.round(q.total / 2)), dueDate: E.fdate(E.addD(b.date, -14)) }), bk);
         push('preArrival', iso(E.addD(b.date, -3), '09:00'), to, v, bk); push('dayOf', iso(b.date, '08:00'), to, v, bk); push('review', iso(E.addD(end, 1), '10:00'), to, v, bk); continue; }
       if (b.status === 'pending') { push('pay', made, to, Object.assign({}, v, { due: gbp(q.deposit || q.total) }), bk); continue; }
-      push('confirm', made, to, v, bk);
+      // booked on Booking.com / Airbnb / Expedia (through Beds24): the guest gets our welcome email, asking spa-break guests to choose their treatments (user 2026-11-30)
+      if (b.channel) push(b.product === 'house' ? 'channelHouse' : 'channelWelcome', made, to, Object.assign({}, v, { channelName: b.channel.name, treatLink: v.manageLink + '#treatments' }), bk);
+      else push('confirm', made, to, v, bk);
       if (b.status === 'cancelled') {
         push('cancel', iso(E.addD(made.slice(0, 10), 4) < today ? E.addD(made.slice(0, 10), 4) : today, '07:05'), to, Object.assign({}, v, { reasonLine: '\nReason: Change of plans', refundLine: paid > 0 ? '\nRefunded: ' + gbp(paid) + ' to your original payment method' : '' }), bk); continue; }
       if (i % 7 === 0) push('changed', iso(E.addD(made.slice(0, 10), 3), '14:20'), to, v, bk);
