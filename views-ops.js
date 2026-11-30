@@ -551,7 +551,7 @@
       while (B.guestList.length < B.guests) B.guestList.push({ name: '', food: null, included: null, extras: [], consult: 'needed' });
       B.guestList.length = B.guests;
       const foods = cfg.foods.filter(f => f.active !== false && f.products.includes(B.product));
-      const inc = E.includedFor(cfg, B.product);
+      const inc = B.channel ? [] : E.includedFor(cfg, B.product);   // booking-site stays: no included treatment (user 2026-11-30)
       B.guestList.forEach(g => { if (P.food && foods.length && !foods.some(f => f.id === g.food)) g.food = foods[0].id; if (!P.food) g.food = null; if (inc.length && !inc.some(t => t.id === g.included)) g.included = inc[0].id; if (!inc.length) g.included = null; });
       if (P.kind === 'stay' && !(P.nights || []).includes(B.nights)) B.nights = (P.nights || [1])[0];
       if (P.kind === 'house' && !(B.nights >= P.minN)) B.nights = P.minN;
@@ -603,7 +603,7 @@
       }
       const sessions = pl.chk && pl.chk.sessions || (B.date && (P.kind === 'session' || P.kind === 'private') ? E.sessions(cfg, I, B.product, B.date, B.guests, { exclusive: B.exclusive }) : []);
       const foods = cfg.foods.filter(f => f.active !== false && f.products.includes(B.product));
-      const extrasAll = cfg.treatments.filter(x => E.sellable(x)), incList = E.includedFor(cfg, B.product), incAll = E.includedPick(cfg, B.product) === 'all';
+      const extrasAll = cfg.treatments.filter(x => E.sellable(x)), incList = B.channel ? [] : E.includedFor(cfg, B.product), incAll = E.includedPick(cfg, B.product) === 'all';
       const conflicts = pl.conflicts || [];
       const probs = pl.problems.concat(conflicts.map(c => c[1]));
       const itemRow = it => {

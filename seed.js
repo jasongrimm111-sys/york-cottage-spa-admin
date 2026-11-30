@@ -94,7 +94,10 @@
         // some stays come through the booking sites, as Beds24 passes them on (user 2026-11-29)
         if ((b.product === 'break' || b.product === 'house') && rnd() < .22) { const k = pick(['booking', 'booking', 'airbnb', 'expedia']), nm = { booking: 'Booking.com', airbnb: 'Airbnb', expedia: 'Expedia' }[k];
           b.source = k; b.channel = { via: 'beds24', name: nm, group: 'D' + n, ids: ['D' + n], apiReference: String(4000000000 + n * 7919), price: b.quote.total, test: false }; b.tags = ['channel']; if (b.status === 'pending') b.status = 'confirmed'; delete b.payLink;
-          b.payments = b.payments.filter(p => p.kind !== 'payment').concat([{ id: 'ch' + n, at: created, amount: b.quote.total, method: nm, kind: 'payment', by: nm, note: 'Collected by ' + nm }]); }
+          // booking-site stays have no included treatment or lunch (user 2026-11-30): re-plan without it, keeping any extras
+          b.guestList.forEach(g => { g.included = null; }); { const rp = E.plan(cfg, ix, b); b.items = rp.ok ? rp.items : (b.items || []).filter(i => !/-inc\d*$/.test(i.key)); }
+          b.quote = E.quote(cfg, b, E.addD(date, -30)); b.channel.price = b.quote.total;
+          b.payments =b.payments.filter(p => p.kind !== 'payment').concat([{ id: 'ch' + n, at: created, amount: b.quote.total, method: nm, kind: 'payment', by: nm, note: 'Collected by ' + nm }]); }
         b.history.push({ at: created, by: b.channel ? b.channel.name : b.source === 'web' ? 'Website' : 'Sample staff', what: b.channel ? 'Booked on ' + b.channel.name + ' (through Beds24)' : 'Booking made' });
         const ck = email; cust[ck] = cust[ck] || { email, first, last, phone: b.customer.phone, marketing: rnd() < .5, notes: '', tags: [] };
         bookings.push(b); if (E.live(b)) E.addToIndex(cfg, ix, b);

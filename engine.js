@@ -160,7 +160,7 @@
     const eats = (p.food && (b.guestList || []).some(g => g.food)) || (p.foodsIncluded && p.foodsIncluded.length);
     if (!eats) return out;
     // spa breaks: lunch every day in the house; a Sunday-night-only stay has the grazing board instead (user 2026-11-28)
-    if (p.kind === 'stay' && p.lunchDaily) {
+    if (p.kind === 'stay' && p.lunchDaily) { if (b.channel) return out;   // booked on Booking.com / Airbnb / Expedia: no lunch included (user 2026-11-30)
       const on = id => (cfg.services || []).some(x => x.id === id && x.active !== false);
       for (let i = 0; i < (b.nights || 1); i++) { const d = addD(b.date, i);
         if (i === 0 && dow(d) === 0) { if ((b.nights || 1) === 1 && on('grazing')) out.push({ id: 'grazing', date: d }); }
@@ -276,7 +276,8 @@
     const p = cfg.products[b.product]; if (!p || !p.times || !b.date) return [];
     const t = E.stayTimes(cfg, b.product, b.date, b.nights), out = [];
     out.push({ label: 'Check-in', text: 'From ' + t.checkIn }, { label: 'Check-out', text: 'By ' + t.checkOut });
-    if (p.lunchDaily) { const sun = dow(b.date) === 0, mid = (p.times.default || {}).spaMid;
+    if (p.lunchDaily && b.channel) out.push({ label: 'Spa on arrival', text: t.spa[0] + '–' + t.spa[1] }, ...((b.nights || 1) > 1 && (p.times.default || {}).spaMid ? [{ label: 'Spa on other days', text: p.times.default.spaMid.join('–') }] : []), { label: 'Dinner', text: 'Use of the kitchen' });   // booking sites: no lunch (user 2026-11-30)
+    else if (p.lunchDaily) { const sun = dow(b.date) === 0, mid = (p.times.default || {}).spaMid;
       out.push({ label: 'Spa on arrival', text: t.spa[0] + '–' + t.spa[1] });
       if ((b.nights || 1) > 1 && mid) out.push({ label: 'Spa on other days', text: mid[0] + '–' + mid[1] });
       out.push(sun && (b.nights || 1) === 1 ? { label: 'Grazing board', text: 'From ' + t.food } : { label: 'Lunch', text: sun ? 'Each day from Monday, 13:00' : 'Each day, 13:00' });
@@ -781,7 +782,7 @@
   E._needs = (cfg, b) => {
     const p = cfg.products[b.product], out = [];
     (b.guestList || []).forEach((g, i) => {
-      const inc = E.includedFor(cfg, b.product), bl = tr => b.blueLight && cfg.rules.blueLight ? Math.max(tr.min, cfg.rules.blueLightMin) : tr.min;
+      const inc = b.channel ? [] : E.includedFor(cfg, b.product), bl = tr => b.blueLight && cfg.rules.blueLight ? Math.max(tr.min, cfg.rules.blueLightMin) : tr.min;
       if (inc.length && E.includedPick(cfg, b.product) === 'all') inc.forEach((tr, j) => out.push({ key: `g${i}-inc${j || ''}`, guest: i, tid: tr.id, min: bl(tr), included: true, ...(bl(tr) !== tr.min ? { baseMin: bl(tr) } : {}) }));
       else if (inc.length) { const tr = inc.find(t => t.id === g.included) || inc[0]; out.push({ key: `g${i}-inc`, guest: i, tid: tr.id, min: bl(tr), included: true, ...(bl(tr) !== tr.min ? { baseMin: bl(tr) } : {}) }); }
       // an extra treatment of the same kind as the included one (a massage with the included massage) extends it into one
@@ -805,7 +806,7 @@
   E.extendBy = (cfg, have, tr) => Math.max(0, Math.min((tr && tr.min) || 0, E.combineMax(cfg) - have));
   // what each guest's extras cost, with the same-kind ones prorated to the minutes they add: [{ guest, tid, price, full, mins }]
   E.extraCharges = (cfg, b) => {
-    const out = [], inc = E.includedFor(cfg, b.product), comb = cfg.rules.combineIncluded !== false, bl = tr => b.blueLight && cfg.rules.blueLight ? Math.max(tr.min, cfg.rules.blueLightMin) : tr.min;
+    const out = [], inc = b.channel ? [] : E.includedFor(cfg, b.product), comb = cfg.rules.combineIncluded !== false, bl = tr => b.blueLight && cfg.rules.blueLight ? Math.max(tr.min, cfg.rules.blueLightMin) : tr.min;
     (b.guestList || []).forEach((g, i) => {
       const incTr = inc.length ? (inc.find(t => t.id === g.included) || inc[0]) : null; let have = incTr ? bl(incTr) : 0;
       (g.extras || []).forEach(tid => { const t = E.tr(cfg, tid); if (!t) return;
