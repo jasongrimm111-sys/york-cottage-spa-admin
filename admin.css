@@ -1474,3 +1474,34 @@ button:has(> .cflag){position:relative;overflow:visible}
 .sched .trow>select.inp,.sched .trow>[data-fld]{width:auto!important;min-width:0}.sched .trow-warn{grid-column:1/-1}
 .sched .trow{grid-template-columns:repeat(var(--n,4),minmax(0,1fr))}
 @media (max-width:700px){.sched .trow{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* sell a gift voucher (2026-11-30): form on the left, live voucher preview on the right */
+.modal.xwide{max-width:1080px}
+.vsell{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:26px;align-items:start}
+.vs-sec{border-bottom:1px solid var(--line);padding:4px 0 16px;margin-bottom:14px}.vs-sec:last-child{border-bottom:0;margin-bottom:0}
+.vs-sec h4{font-family:var(--serif);font-size:20px;font-weight:500;margin:0 0 10px}
+.vs-occ{margin-bottom:8px}
+.vs-des{display:flex;flex-wrap:wrap;gap:14px;margin-top:10px}
+.vs-sw{display:flex;flex-direction:column;align-items:center;gap:4px;background:none;border:0;font:inherit;font-size:12px;color:var(--muted);cursor:pointer;padding:0}
+.vs-sw span{width:54px;height:36px;border-radius:9px;box-shadow:0 0 0 1px var(--line);transition:box-shadow .2s}
+.vs-sw.on{color:var(--ink);font-weight:600}.vs-sw.on span{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--forest)}
+.vs-sw .d-sage{background:linear-gradient(140deg,#3e4d41,#2f3b32)}.vs-sw .d-clay{background:linear-gradient(140deg,#c08566,#a8694c)}.vs-sw .d-linen{background:linear-gradient(140deg,#f7f0e5,#e6dac8)}.vs-sw .d-winter{background:linear-gradient(140deg,#2c3c50,#18222e)}
+.vs-when{margin-top:10px}.vs-date{margin-top:10px}.vs-date .chips{margin-bottom:8px}
+.vs-note{margin-top:10px}
+.vs-stick{position:sticky;top:0}
+.vcard{border-radius:16px;padding:18px 20px 16px;aspect-ratio:1.6;display:flex;flex-direction:column;color:#f6f1e9;background:linear-gradient(140deg,#3e4d41,#2f3b32 55%,#253027);box-shadow:0 20px 40px -24px rgba(35,40,35,.5);--vs:#c9d3c4;--vg:#e3c9a8;--vl:rgba(246,241,233,.26);margin-top:6px}
+.vcard.d-clay{background:linear-gradient(140deg,#c08566,#a8694c 55%,#93593f);--vs:#f3dccd;--vg:#fff1e2;--vl:rgba(255,250,244,.32)}
+.vcard.d-linen{background:linear-gradient(140deg,#f7f0e5,#efe6d8 55%,#e6dac8);color:#2a302a;--vs:#6b6f68;--vg:#9a5d3f;--vl:rgba(42,48,42,.18)}
+.vcard.d-winter{background:radial-gradient(circle at 85% 10%,rgba(230,201,143,.22),transparent 40%),linear-gradient(140deg,#2c3c50,#1f2b3a 60%,#18222e);--vs:#b9c3cf;--vg:#e6c98f}
+.vc-top{display:flex;justify-content:space-between;gap:10px}
+.vc-top small,.vc-foot small{display:block;font-size:9px;letter-spacing:.22em;text-transform:uppercase;font-weight:600;color:var(--vs)}
+.vc-top i{display:block;font-family:var(--serif);font-size:17px;margin-top:2px}
+.vc-top b{font-family:var(--serif);font-weight:500;font-size:38px;line-height:.9;color:var(--vg)}
+.vc-who{margin-top:auto;font-family:var(--serif);font-size:16px}.vc-who b{font-weight:600}
+.vc-msg{font-family:var(--serif);font-style:italic;font-size:14px;margin:2px 0 0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.vc-ph{opacity:.55}
+.vc-foot{display:flex;justify-content:space-between;border-top:1px solid var(--vl);margin-top:10px;padding-top:8px;font-size:12px}.vc-foot .r{text-align:right}.vc-foot span{display:block;margin-top:2px}
+.vc-ideas{list-style:none;padding:0;margin:6px 0 0}.vc-ideas li{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px}.vc-ideas li:last-child{border-bottom:0}
+@media (max-width:860px){.vsell{grid-template-columns:1fr}.vs-prev{order:-1}.vs-stick{position:static}}
+.vs-chips{display:flex;flex-wrap:wrap;gap:6px}
+.vs-prev{align-self:stretch}.vs-date .fld{max-width:240px}

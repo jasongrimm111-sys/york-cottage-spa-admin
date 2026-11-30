@@ -41,7 +41,7 @@
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="vertical-align:top">${small('York Cottage Spa')}<div style="font:italic 400 18px/1.3 ${G};color:${c.ink};margin-top:4px">Gift voucher</div></td>
         <td align="right" style="vertical-align:top;font:400 44px/1 ${G};color:${c.gold};white-space:nowrap">${esc(f.value || '')}</td></tr></table>
       ${f.for || f.from ? `<div style="margin-top:22px;font:400 17px/1.5 ${G};color:${c.ink}">${f.for ? 'For <b style="font-weight:600">' + esc(f.for) + '</b>' : ''}${f.for && f.from ? ' &nbsp;·&nbsp; ' : ''}${f.from ? 'From <b style="font-weight:600">' + esc(f.from) + '</b>' : ''}</div>` : ''}
-      ${f.message ? `<div style="margin-top:10px;font:italic 400 18px/1.5 ${G};color:${c.ink}">“${esc(f.message.replace(/^[“"]|[”"]$/g, ''))}”</div>` : ''}
+      ${f.message ? `<div style="margin-top:10px;font:italic 400 18px/1.5 ${G};color:${c.ink}">${esc(f.message.replace(/^[“"]|[”"]$/g, ''))}</div>` : ''}
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:22px;border-top:1px solid ${c.line}"><tr>
         <td style="padding-top:14px;vertical-align:bottom">${small('Your code')}<div style="font:700 22px/1.3 'Courier New',Courier,monospace;letter-spacing:.12em;color:${c.ink};margin-top:4px">${esc(f.code || '')}</div></td>
         <td align="right" style="padding-top:14px;vertical-align:bottom">${f['valid until'] ? small('Valid until') + `<div style="font:400 15px/1.4 ${F};color:${c.ink};margin-top:4px">${esc(f['valid until'])}</div>` : ''}</td></tr></table>

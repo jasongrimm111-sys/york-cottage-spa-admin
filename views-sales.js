@@ -77,15 +77,47 @@
     return { html: `<div class="vh"><div><div class="eyebrow">Sales</div><h1>Gift vouchers</h1></div><div class="acts"><button class="btn pri" id="vSell">${A.ic.plus} Sell or issue a voucher</button></div></div>${T}${body}`,
       wire: el => {
         $('#vSell', el).onclick = async () => {
-          const DES = [['sage', 'Calm (green)'], ['clay', 'Warm (terracotta)'], ['linen', 'Classic (cream)'], ['winter', 'Festive (navy)']];
-          const r = await A.modal({ title: 'Sell or issue a gift voucher', size: 'wide', body: `<div class="row r2">${A.f.money('value', 'Amount', 100)}${A.f.sel('method', 'Paid by', 'card terminal', [['card terminal', 'Card machine'], ['cash', 'Cash'], ['bank transfer', 'Bank transfer'], ['card', 'Online'], ['free', 'Free / complimentary']])}</div>
-            <div class="row r2">${A.f.text('buyer', 'From (who’s giving it)', '')}${A.f.text('buyerEmail', 'Their email, for the receipt', '', { type: 'email' })}</div>
-            <div class="row r2">${A.f.text('recipient', 'For (who it’s for)', '')}${A.f.text('email', 'Recipient’s email, to send it to them', '', { type: 'email' })}</div>
-            ${A.f.area('message', 'Message on the voucher', '', { rows: 2 })}
-            <div class="row r3">${A.f.sel('design', 'Design', 'sage', DES)}${A.f.sel('send', 'Email the voucher to', 'them', [['them', 'The recipient'], ['me', 'The buyer (to pass on)'], ['none', 'Nobody (printed here)']])}${A.f.date('sendOn', 'Send it on (blank = now)', '')}</div>
-            <p class="small muted">The buyer gets a receipt with a copy of the voucher. A date in the future sends it to the recipient that morning.</p>`, ok: 'Create voucher',
-            onOk: m => { const v = A.read(m), VR = E.voucherRules(cfg); if (!(v.value >= VR.min && v.value <= VR.max)) throw new Error(`Choose an amount from ${gbp(VR.min)} to ${gbp(VR.max)}`); if (!v.buyer) throw new Error('Who’s it from?');
-              if (v.send === 'them' && !v.email) throw new Error('Add the recipient’s email, or choose who to email it to'); if (v.send === 'me' && !v.buyerEmail) throw new Error('Add the buyer’s email'); return v; } });
+          const VR = E.voucherRules(cfg), IDEAS = E.voucherIdeas(cfg), t0 = today();
+          const DES = [['sage', 'Calm'], ['clay', 'Warm'], ['linen', 'Classic'], ['winter', 'Festive']];
+          const OCC = [['Birthday', 'Happy birthday! Treat yourself to some time to relax.'], ['Christmas', 'Merry Christmas! Something to look forward to in the new year.'], ['Thank you', 'A little thank you, for everything.'], ['Anniversary', 'Happy anniversary. Here’s to some time together.'], ['For Mum', 'For the best mum. You deserve a day just for you.']];
+          const y = +t0.slice(0, 4), next = f => [y, y + 1].map(f).find(d => d > t0);
+          const QUICK = [['Tomorrow', E.addD(t0, 1)], ['Christmas Eve', next(x => x + '-12-24')], ['Christmas Day', next(x => x + '-12-25')], ['Valentine’s Day', next(x => x + '-02-14')]].filter(q => q[1]);
+          const st = { value: VR.amounts.includes(100) ? 100 : VR.amounts[0], design: 'sage', send: 'them', when: 'now', sendOn: '', method: 'card terminal' };
+          const card = m => { const g = k => ($('[data-k=' + k + ']', m) || {}).value || '', msg = g('message').trim(), to = g('recipient').trim(), fr = g('buyer').trim();
+            return '<div class="vcard d-' + st.design + '"><div class="vc-top"><div><small>York Cottage Spa</small><i>Gift voucher</i></div><b>' + (st.value > 0 ? gbp(st.value) : '£—') + '</b></div>'
+              + '<div class="vc-who">' + (to ? 'For <b>' + esc(to) + '</b>' : '<span class="vc-ph">For…</span>') + (fr ? ' · From <b>' + esc(fr) + '</b>' : '') + '</div>'
+              + '<p class="vc-msg">' + (msg ? esc(msg) : '<span class="vc-ph">Their message</span>') + '</p>'
+              + '<div class="vc-foot"><div><small>Code</small><span>YCV-••••••</span></div><div class="r"><small>Valid until</small><span>' + fdy(E.addD(t0, Math.round(VR.months * 30.44))) + '</span></div></div></div>'; };
+          const ideas = () => { const fit = IDEAS.filter(i => i.cost <= st.value); return fit.length ? '<ul class="vc-ideas">' + fit.slice(-4).reverse().map(i => '<li><span>' + esc(i.name) + '</span><b>' + gbp(i.cost) + '</b></li>').join('') + '</ul>' : '<p class="small muted">Less than ' + gbp(IDEAS[0] ? IDEAS[0].cost : 0) + ': a lovely start towards ' + esc(IDEAS[0] ? IDEAS[0].name : 'a visit') + '.</p>'; };
+          const chips = (k, list, cur) => '<div class="vs-chips" data-pick="' + k + '">' + list.map(([v, t]) => '<button type="button" class="chip ' + (String(cur) === String(v) ? 'on' : '') + '" data-v="' + esc(v) + '">' + esc(t) + '</button>').join('') + '</div>';
+          const r = await A.modal({ title: 'Sell or issue a gift voucher', size: 'xwide', ok: 'Create voucher', body: '<div class="vsell"><div class="vs-form">'
+              + '<div class="vs-sec"><h4>Amount</h4>' + chips('value', VR.amounts.map(n => [n, gbp(n)]), st.value) + '<div class="row r2" style="margin-top:8px">' + A.f.money('other', 'Or another amount', '', { ph: VR.min + '–' + VR.max }) + A.f.sel('method', 'Paid by', st.method, [['card terminal', 'Card machine'], ['cash', 'Cash'], ['bank transfer', 'Bank transfer'], ['card', 'Online'], ['free', 'Free / complimentary']]) + '</div></div>'
+              + '<div class="vs-sec"><h4>Who it’s from and for</h4><div class="row r2">' + A.f.text('buyer', 'From', '') + A.f.text('buyerEmail', 'Their email (for the receipt)', '', { type: 'email' }) + '</div><div class="row r2">' + A.f.text('recipient', 'For', '') + A.f.text('email', 'Recipient’s email', '', { type: 'email' }) + '</div></div>'
+              + '<div class="vs-sec"><h4>Message and design</h4><div class="vs-chips vs-occ">' + OCC.map(([t, m]) => '<button type="button" class="chip sm" data-occ="' + esc(m) + '">' + esc(t) + '</button>').join('') + '</div>' + A.f.area('message', 'Message on the voucher (optional)', '', { rows: 2 })
+              + '<div class="vs-des">' + DES.map(([k, t]) => '<button type="button" class="vs-sw ' + (k === st.design ? 'on' : '') + '" data-des="' + k + '"><span class="d-' + k + '"></span>' + t + '</button>').join('') + '</div></div>'
+              + '<div class="vs-sec"><h4>Delivery</h4>' + chips('send', [['them', 'Email it to the recipient'], ['me', 'Email it to the buyer'], ['none', 'Print it here']], st.send)
+              + '<div class="vs-when">' + chips('when', [['now', 'Straight away'], ['date', 'On a date']], st.when) + '<div class="vs-date" hidden><div class="vs-chips">' + QUICK.map(([t, d]) => '<button type="button" class="chip sm" data-qd="' + d + '">' + esc(t) + ' · ' + fd(d, { day: 'numeric', month: 'short' }) + '</button>').join('') + '</div>' + A.f.date('sendOn', 'Send it on', '') + '</div></div>'
+              + '<p class="small muted vs-note"></p></div></div>'
+              + '<div class="vs-prev"><div class="vs-stick"><div class="eyebrow">Preview</div><div class="vs-card"></div><div class="eyebrow" style="margin-top:16px">What it could cover</div><div class="vs-ideas"></div></div></div></div>',
+            onOpen: m => {
+              const upd = () => { $('.vs-card', m).innerHTML = card(m); $('.vs-ideas', m).innerHTML = ideas();
+                $('.vs-when', m).hidden = st.send !== 'them'; $('.vs-date', m).hidden = st.when !== 'date';
+                $('[data-k=email]', m).closest('.fld').style.opacity = st.send === 'them' ? 1 : .5;
+                const sd = $('[data-k=sendOn]', m).value; $$('[data-qd]', m).forEach(x => x.classList.toggle('on', x.dataset.qd === sd));
+                $('.vs-note', m).textContent = st.send === 'them' ? (st.when === 'date' && sd ? 'It’s emailed to them on ' + fdy(sd) + ', in the morning. The buyer gets their receipt now.' : 'It’s emailed to them now, and the buyer gets a receipt with a copy.') : st.send === 'me' ? 'The buyer gets it by email, with their receipt, to pass on.' : 'Nothing is emailed: print it from the voucher list or write the code in a card.'; };
+              $$('[data-pick]', m).forEach(g => g.addEventListener('click', e => { const c = e.target.closest('.chip'); if (!c) return; st[g.dataset.pick] = g.dataset.pick === 'value' ? +c.dataset.v : c.dataset.v;
+                $$('.chip', g).forEach(x => x.classList.toggle('on', x === c)); if (g.dataset.pick === 'value') $('[data-k=other]', m).value = ''; upd(); }));
+              $('[data-k=other]', m).oninput = e => { const v = +e.target.value; if (v > 0) { st.value = v; $$('[data-pick=value] .chip', m).forEach(x => x.classList.remove('on')); } upd(); };
+              $$('[data-occ]', m).forEach(c => c.onclick = () => { $('[data-k=message]', m).value = c.dataset.occ; if (/Christmas/.test(c.dataset.occ)) { st.design = 'winter'; $$('[data-des]', m).forEach(x => x.classList.toggle('on', x.dataset.des === 'winter')); } upd(); });
+              $$('[data-des]', m).forEach(c => c.onclick = () => { st.design = c.dataset.des; $$('[data-des]', m).forEach(x => x.classList.toggle('on', x === c)); upd(); });
+              $$('[data-qd]', m).forEach(c => c.onclick = () => { $('[data-k=sendOn]', m).value = c.dataset.qd; upd(); });
+              ['buyer', 'recipient', 'message', 'sendOn'].forEach(k => $('[data-k=' + k + ']', m).addEventListener('input', upd)); $('[data-k=sendOn]', m).addEventListener('change', upd);
+              const dIn = $('[data-k=sendOn]', m); dIn.min = E.addD(t0, 1); dIn.max = E.addD(t0, Math.round(VR.months * 30.44));
+              upd(); },
+            onOk: m => { const v = A.read(m); v.value = +v.other > 0 ? +v.other : st.value; Object.assign(v, { design: st.design, send: st.send, sendOn: st.send === 'them' && st.when === 'date' ? v.sendOn : '' });
+              if (!(v.value >= VR.min && v.value <= VR.max)) throw new Error('Choose an amount from ' + gbp(VR.min) + ' to ' + gbp(VR.max)); if (!v.buyer) throw new Error('Who’s it from?');
+              if (v.send === 'them' && !v.email) throw new Error('Add the recipient’s email, or choose another delivery'); if (v.send === 'me' && !v.buyerEmail) throw new Error('Add the buyer’s email');
+              if (v.send === 'them' && st.when === 'date' && !(v.sendOn > t0)) throw new Error('Choose the day it should arrive'); return v; } });
           if (!r) return;
           const later = r.send === 'them' && r.sendOn && r.sendOn > today();
           const v = { id: uid('v'), code: code(), product: 'value', name: `${gbp(r.value)} gift voucher`, paid: r.method === 'free' ? 0 : r.value, value: r.value, balance: r.value, buyer: r.buyer, buyerEmail: r.buyerEmail || '', recipient: r.recipient,
@@ -95,8 +127,8 @@
           if (r.send === 'them' && !later && mail('voucher', v.email)) v.sentAt = new Date().toISOString();
           const receipt = mail('voucherReceipt', r.buyerEmail);
           DB.vouchers.push(v); A.change('vouchers', null, `Voucher ${v.code} sold (${v.name})`);
-          const said = [v.sentAt ? `Emailed to ${esc(v.email)}` : later ? `Will be emailed to ${esc(v.email)} on ${fdy(v.sendOn)}` : '', receipt ? `Receipt sent to ${esc(r.buyerEmail)}` : ''].filter(Boolean);
-          await A.modal({ title: 'Voucher created', ok: 'Done', cancel: '', body: `<div style="text-align:center;padding:10px"><div class="eyebrow">${esc(v.name)}</div><h2 style="font-size:40px;margin:8px 0" class="tnum">${v.code}</h2><p>Worth ${gbp(v.value)} · valid until ${fdy(v.expires)}</p>${said.length ? `<p class="muted small">${said.join(' · ')}${St.S.mode === 'demo' ? ' (demo: not really sent)' : ''}</p>` : ''}</div>` });
+          const said = [v.sentAt ? 'Emailed to ' + esc(v.email) : later ? 'Will be emailed to ' + esc(v.email) + ' on ' + fdy(v.sendOn) : '', receipt ? 'Receipt sent to ' + esc(r.buyerEmail) : ''].filter(Boolean);
+          await A.modal({ title: 'Voucher created', ok: 'Done', cancel: '', body: '<div style="text-align:center;padding:10px"><div class="eyebrow">' + esc(v.name) + '</div><h2 style="font-size:40px;margin:8px 0" class="tnum">' + v.code + '</h2><p>Worth ' + gbp(v.value) + ' · valid until ' + fdy(v.expires) + '</p>' + (said.length ? '<p class="muted small">' + said.join(' · ') + (St.S.mode === 'demo' ? ' (demo: not really sent)' : '') + '</p>' : '') + '</div>' });
           A.refresh();
         };
         const vq = $('#vq', el); if (vq) { vq.oninput = () => { F.q = vq.value; clearTimeout(A._vqT); A._vqT = setTimeout(() => { A.refresh(); const q = $('#vq'); q.focus(); q.setSelectionRange(q.value.length, q.value.length); }, 250); }; $('#vs', el).onchange = e => { F.st = e.target.value; A.refresh(); }; }
