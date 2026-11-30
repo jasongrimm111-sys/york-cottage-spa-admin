@@ -120,6 +120,25 @@
     }
     return [];
   };
+  // whole-house weekends are kept for the house (user 2026-11-30): the spa time a stay of just its must-include nights (Friday and
+  // Saturday) would use. Spa days, Spa Access and treatments-only can't be booked then, house sold or not. [from, to] in minutes, or null.
+  // Switched off in Settings → Booking rules (rules.houseReserve false); also off when the house isn't sold or needs no set nights.
+  E.houseReserved = (cfg, date) => {
+    const p = cfg.products.house, must = (p || {}).mustInclude || [];
+    if (!p || p.active === false || !must.length || (cfg.rules || {}).houseReserve === false) return null;
+    for (let n = must.length; n <= 7; n++) {
+      if (![0, 1, 2, 3, 4, 5, 6].some(i => E.houseNightsOK(cfg, addD(date, i), n))) continue;   // the shortest stay that includes them all
+      for (let i = 0; i <= n; i++) { const start = addD(date, -i); if (!E.houseNightsOK(cfg, start, n)) continue;
+        const u = E.spaUse(cfg, { product: 'house', date: start, nights: n, guests: 1 }).find(x => x.date === date); if (u) return [u.s, u.e]; }
+      return null;
+    }
+    return null;
+  };
+  // the same in words, for guests and the Rules page: "Fridays from 14:00, all day Saturday and Sundays until 12:00" ('' when off)
+  E.houseReservedText = cfg => { const base = '2027-01-04', N = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], L = [];
+    for (let i = 0; i < 7; i++) { const d = addD(base, i), r = E.houseReserved(cfg, d), n = N[dow(d)]; if (!r) continue; L.push(r[0] <= 0 && r[1] >= 1440 ? 'all day ' + n : r[0] <= 0 ? n + 's until ' + HM(r[1]) : r[1] >= 1440 ? n + 's from ' + HM(r[0]) : n + 's ' + HM(r[0]) + '–' + HM(r[1])); }
+    return L.join(', ').replace(/, ([^,]*)$/, ' and $1'); };
+  E.HOUSE_KEPT = 'Kept for whole-house stays';
   E.nightsOf = b => { const out = []; for (let i = 0; i < (b.nights || 0); i++) out.push(addD(b.date, i)); return out; };
 
   // ---------- the busy index (also published, without names, for the website) ----------
@@ -234,6 +253,7 @@
       if (!h) why = 'Spa closed';
       else if (E.closedBetween(cfg, date, ['spa', 'product:' + product, 'session:' + s.id], st, en)) why = 'Closed';
       else if (E.stopSell(cfg, product, date)) why = 'Not available';
+      { const hr = E.houseReserved(cfg, date), ch = cfg.spa.changeover || 0; if (!why && hr && st < hr[1] + ch && hr[0] < en + ch) why = E.HOUSE_KEPT; }
       const load = E.spaLoad(ix, date, st, en, cfg.spa.changeover || 0);
       let left;
       const excl = E.isExclusive(cfg, { product, guests: guests || 0, exclusive: opt.exclusive });
@@ -349,6 +369,7 @@
       const hs = ix.house || {}, span = Array.from({ length: (q.nights || 0) + 1 }, (_, i) => addD(q.date, i));
       if (span.some(d => hs[d])) return { ok: false, why: 'The whole house is booked then' };
     }
+    if (p.kind === 'treat') { const hr = E.houseReserved(cfg, q.date), h = E.hours(cfg, q.date); if (hr && h && hr[0] <= T(h.start) && hr[1] >= T(h.end)) return { ok: false, why: E.HOUSE_KEPT }; }
     // treatments only (user 2026-11-28): fine while the spa is booked exclusively, but not on a whole-house day
     if (p.kind === 'treat') { const ex = ((ix.spa || {})[q.date] || []).filter(x => x[3]);
       if ((ix.house || {})[q.date] && ex.some(x => x[0] <= 0 && x[1] >= 1440)) return { ok: false, why: 'The whole house is booked that day' }; }
@@ -609,7 +630,9 @@
   E.windows = (cfg, b) => {
     const clip = (w, h) => { if (!w || !h) return w; if (h.on === false) return null;
       const s = Math.max(T(w[1]), T(h.from || '00:00')), e = Math.min(T(w[2]), T(h.to || '23:59')); return e - s >= 20 ? [w[0], HM(s), HM(e)] : null; };
-    return E._windows(cfg, b).map(w => clip(clip(w, E.treatHours(cfg, w[0])), E.productHours(cfg, b.product, w[0]))).filter(Boolean);
+    const keep = w => { const hr = w && (cfg.products[b.product] || {}).kind === 'treat' ? E.houseReserved(cfg, w[0]) : null; if (!hr) return w;   // clear of the kept house time
+      const s = T(w[1]), e = T(w[2]); if (e <= hr[0] || s >= hr[1]) return w; const a = hr[0] - s, z = e - hr[1]; return Math.max(a, z) < 20 ? null : a >= z ? [w[0], w[1], HM(hr[0])] : [w[0], HM(hr[1]), w[2]]; };
+    return E._windows(cfg, b).map(w => clip(clip(w, E.treatHours(cfg, w[0])), E.productHours(cfg, b.product, w[0]))).map(keep).filter(Boolean);
   };
   E._windows = (cfg, b) => {
     const p = cfg.products[b.product]; if (!p || !b.date) return [];

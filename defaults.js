@@ -32,6 +32,7 @@
       groupTogether: true,       // groups: try to give guests their treatments at the same time, with different therapists
       groupTogetherFrom: 2,      // ...for bookings of this many guests or more (each product can override with together: true/false)
       holdMinutes: 30,           // online checkout holds a slot this long (needs the live payment server)
+      houseReserve: true,        // whole-house weekends kept free of spa days, Spa Access and treatments-only (user 2026-11-30)
       // "Just for us" (exclusive use for fewer than 6): a charge per empty place (user 2026-11-28), last-minute discount on
       exclHalf: 25, exclFull: 40, exclNight: 75, exclLast: true, exclLastDays: 7, exclLastPct: 50,
       groupOn: true, groupFrom: 6, groupPct: 10   // group discount: % off the booking price for this many guests or more (user 2026-11-28)
