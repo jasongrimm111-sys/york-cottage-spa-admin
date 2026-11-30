@@ -70,7 +70,7 @@
       balance: live.filter(b => { const q = b.quote || {}; if (!q.balanceDue || E.paid(b) >= (q.total || 0) - 0.5) return false; const d = E.addD(q.balanceDue, -balD); return d >= t && d <= in7 && !sent(b, 'balance'); }).length };
     sch.total = sch.vouchers + sch.before + sch.balance;
     const problems = [];
-    if (St.S.mode !== 'demo' && waiting) problems.push(`${waiting} email${waiting === 1 ? ' is' : 's are'} waiting because email isn’t set up yet (add RESEND_API_KEY and MAIL_FROM in Settings → Connections)`);
+    if (St.S.mode !== 'demo' && waiting) problems.push(`${waiting} email${waiting === 1 ? ' is' : 's are'} waiting because email isn’t set up yet (add the Resend key in Settings → Connections, and the “Sent from” address in Emails → Automatic emails)`);
     const notThrough = A.mailFailures ? A.mailFailures().length : bounced + failed;
     if (notThrough) problems.push(`${notThrough} email${notThrough === 1 ? '' : 's'} didn’t get through (bounced or failed). They’re listed below with the likely reason and a Send again button`);
     if (stuck) problems.push(`${stuck} email${stuck === 1 ? ' has' : 's have'} been waiting to send for over 2 hours: the background job may not be running`);
