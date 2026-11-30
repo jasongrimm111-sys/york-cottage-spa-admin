@@ -10,16 +10,18 @@
   // ============ IMPACT: when a change to staff or closures breaks booked treatments ============
   // returns [{ b, it, why }] for future treatments that no longer fit under cfg2
   A.impacts = (cfg2, filter) => {
-    const t = today(), DB = A.DB(), out = [];
+    const t = today(), DB = A.DB(), out = [], cfg0 = A.cfg();
     for (const b of DB.bookings.filter(E.live)) {
       if (!(b.items || []).length) continue;
       const last = (b.items || []).reduce((m, i) => (i.date || b.date) > m ? (i.date || b.date) : m, b.date);
       if (last < t) continue;
-      const ix = E.index(cfg2, DB.bookings, b.id);
+      const ix = E.index(cfg2, DB.bookings, b.id), ix0 = E.index(cfg0, DB.bookings, b.id);
       for (const it of b.items) {
         if ((it.date || b.date) < t || (filter && !filter(b, it))) continue;
-        const why = it.staff ? E.itemCheck(cfg2, ix, b, it, { date: it.date || b.date, start: it.start, staff: it.staff, troom: it.troom }) : 'No therapist';
-        if (why) out.push({ b, it, why });
+        const at = { date: it.date || b.date, start: it.start, staff: it.staff, troom: it.troom };
+        const why = it.staff ? E.itemCheck(cfg2, ix, b, it, at) : 'No therapist';
+        // only what this change breaks: a treatment that already didn't fit (or had no therapist) isn't the change's doing (user 2026-11-30)
+        if (why && !(it.staff ? E.itemCheck(cfg0, ix0, b, it, at) : 'No therapist')) out.push({ b, it, why });
       }
     }
     return out;
