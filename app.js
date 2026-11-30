@@ -383,9 +383,10 @@
       const isDetail = DETAIL[name] && !(name === 'staffday' && (A.isTher() || (A.myStaff() && (rest[0] || A.myStaff()) === A.myStaff())));   // your own day (My day) is a menu page
       const prev = isDetail && trail.length && pageKey(trail[trail.length - 1].h) !== pageKey(location.hash) ? trail[trail.length - 1] : null;
       const back = isDetail ? `<a class="backbar" href="${esc(prev ? prev.h : DETAIL[name][0])}">${A.ic.left}<span>Back to ${esc(prev ? prev.t : DETAIL[name][1])}</span></a>` : '';
-      if (out && typeof out === 'object' && 'html' in out) { el.innerHTML = back + out.html; if (out.wire) await out.wire(el); }
+      const bar = A.mailTestBar ? A.mailTestBar() : '';
+      if (out && typeof out === 'object' && 'html' in out) { el.innerHTML = bar + back + out.html; if (out.wire) await out.wire(el); }
+      else el.innerHTML = bar + back + out;
       if (A.paginateTables) A.paginateTables(el, h);
-      else el.innerHTML = back + out;
       A.applyPerms(el);
     } catch (err) { console.error(err); el.innerHTML = `<div class="note bad">Something went wrong showing this page: ${esc(err.message)}</div>`; }
     if (!same) scrollTo(0, 0);

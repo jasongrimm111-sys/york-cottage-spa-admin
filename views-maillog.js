@@ -21,6 +21,7 @@
   };
   const LABEL = { bounced: ['Bounced', 'bad'], failed: ['Failed', 'bad'], waiting: ['Waiting for email set-up', 'warn'], queued: ['Waiting to send', 'info'], skipped: ['Not sent (sample guest)', ''], demo: ['Demo (not sent)', ''],
     clicked: ['Clicked', 'ok'], opened: ['Opened', 'ok'], delivered: ['Delivered', 'ok'], sent: ['Sent', ''] };
+  A.mailTestBar = () => { const em = (A.cfg() || {}).emails || {}; return em.redirectOn ? `<div class="note warn mail-test"><b>Testing:</b> every email goes to <b>${esc(em.redirectTo || 'no address yet, so nothing is sent')}</b>, not to guests or staff. <a href="#/emails/auto">Change</a></div>` : ''; };
   A.mailLabel = LABEL;
   const typeOf = o => o.type === 'sms' ? 'texts' : o.internal ? 'team' : o.campaign ? 'marketing' : GROUP(o.template || '');
   const TYPES = [['all', 'All types'], ['bookings', 'Bookings'], ['vouchers', 'Gift vouchers'], ['marketing', 'Marketing'], ['waitlist', 'Waitlist'], ['team', 'Team alerts'], ['texts', 'Text messages'], ['other', 'Other']];

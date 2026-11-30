@@ -269,6 +269,10 @@
       <div class="row r3">${A.f.num('preArrivalDays', 'Before-the-visit email, days before', em.preArrivalDays)}${A.f.num('reviewDays', 'Review request, days after', em.reviewDays)}${A.f.num('balanceReminderDays', 'Balance reminder, days before due', em.balanceReminderDays)}</div>
       <div class="row r2" style="margin-top:12px">${A.f.text('fromName', 'Sent from (name)', em.fromName)}${A.f.text('replyTo', 'Replies go to', em.replyTo, { type: 'email' })}</div>${A.f.text('reviewUrl', 'Google review link', cfg.business.googleReviewUrl || '', { ph: 'https://g.page/r/…/review' })}
       <div class="row r2" style="margin-top:12px">${A.f.num('voucherExpiryDays', 'Voucher expiry reminder, days before', em.voucherExpiryDays || 30)}${A.f.num('waitlistHours', 'Waitlist: hours each person gets before the next is told', (cfg.rules || {}).waitlistHours || 4)}</div></div>
+      <div class="card" style="max-width:720px"><div class="card-h"><h3>Testing: send every email to one address</h3><button class="btn pri" id="redirSave">Save</button></div>
+        <p class="muted" style="margin-bottom:12px">When this is on, nobody else is emailed. Every email (guests, staff, vouchers, marketing) goes to the address below instead, with who it was meant for in the subject.</p>
+        ${A.f.sw('redirectOn', 'Send every email to this address instead', !!em.redirectOn)}<div style="height:10px"></div>${A.f.text('redirectTo', 'Send to', em.redirectTo || '', { type: 'email', ph: 'you@example.com' })}
+        <p class="small muted" style="margin-top:10px">Text messages aren’t affected.</p></div>
       ${alertsCard(cfg)}`;
     if (tab === 'sms') { const sm = cfg.sms = cfg.sms || { on: false, sender: 'YorkCottage', templates: {}, off: {} }; sm.templates = sm.templates || {}; sm.off = sm.off || {};
       const SMS = [['confirm', 'Booking confirmation'], ['preArrival', 'Before the visit'], ['dayOf', 'Morning of the visit'], ['changed', 'Booking changed'], ['cancel', 'Cancellation'], ['balance', 'Balance reminder'], ['review', 'Review request'], ['waitlist', 'Waitlist: a space has come up']];
@@ -295,6 +299,10 @@
         Object.keys(v).filter(k => k.startsWith('sms_')).forEach(k => { sm.templates[k.slice(4)] = v[k]; }); Object.keys(v).filter(k => k.startsWith('smsOn_')).forEach(k => { sm.off[k.slice(6)] = !v[k]; });
         A.change('cfg', null, `Text messages ${sm.on ? 'on' : 'off'}`); A.toast('Saved'); };
       $$('.sms-len', el).forEach(p => { const ta = $(`[data-k="${p.dataset.for}"]`, el); const upd = () => { const n = (ta.value || '').length; p.textContent = `${n} characters${n > 160 ? ' · ' + Math.ceil(n / 153) + ' texts (links count in full)' : ''}`; }; if (ta) { ta.addEventListener('input', upd); upd(); } });
+      const rs = $('#redirSave', el); if (rs) rs.onclick = async () => { const v = A.read(rs.closest('.card')), to = String(v.redirectTo || '').trim();
+        if (v.redirectOn && !/^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/.test(to)) { A.toast('Enter the email address to send everything to'); return; }
+        if (em.redirectOn && !v.redirectOn && !await A.confirm('Turn testing off?', 'From now on emails go to the real guests and staff they’re for.', 'Turn it off')) return;
+        em.redirectOn = !!v.redirectOn; em.redirectTo = to; A.change('cfg', null, em.redirectOn ? `Testing on: every email goes to ${to}` : 'Testing off: emails go to the people they’re for'); A.refresh(); A.toast('Saved'); };
       const as2 = $('#autoSave2', el); if (as2) as2.onclick = () => $('#autoSave', el).click();
       const as = $('#autoSave', el); if (as) as.onclick = () => { const v = A.read(el); Object.assign(em, { preArrivalDays: v.preArrivalDays, reviewDays: v.reviewDays, balanceReminderDays: v.balanceReminderDays, fromName: v.fromName, replyTo: v.replyTo, voucherExpiryDays: v.voucherExpiryDays }); cfg.business.googleReviewUrl = v.reviewUrl;
         cfg.rules.waitlistHours = v.waitlistHours; cfg.alerts = readAlerts(el, cfg); A.change('cfg', null, 'Automatic email settings saved'); A.toast('Saved'); };
