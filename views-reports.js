@@ -89,7 +89,7 @@
     const SRC = { web: 'Website', phone: 'Phone', email: 'Email', 'walk-in': 'Walk-in', admin: 'Taken by the team', booking: 'Booking.com', expedia: 'Expedia', airbnb: 'Airbnb', vrbo: 'Vrbo', agoda: 'Agoda', ctrip: 'Trip.com', google: 'Google' };
     const srcName = b => (b.channel && b.channel.name) || SRC[b.source] || (b.source ? String(b.source).replace(/^./, c => c.toUpperCase()) : 'Taken by the team');
     const src = Object.entries(live.reduce((o, b) => (o[srcName(b)] = (o[srcName(b)] || 0) + 1, o), {})).sort((a, b) => b[1] - a[1]), srcTot = live.length, srcSites = live.filter(b => b.channel).length;
-    const meth = Object.entries(payIn.filter(p => p.amount > 0).reduce((o, p) => (o[p.method] = (o[p.method] || 0) + p.amount, o), {})).map(([k, n]) => [k, n]).sort((a, b) => b[1] - a[1]);
+    const meth = Object.entries(payIn.filter(p => p.amount > 0).reduce((o, p) => (o[p.method] = (o[p.method] || 0) + p.amount, o), {})).map(([k, n]) => [E.payName(k), n]).sort((a, b) => b[1] - a[1]);
     const reasons = Object.entries(canc.reduce((o, b) => (o[(b.cancelled || {}).reason || 'Not given'] = (o[(b.cancelled || {}).reason || 'Not given'] || 0) + 1, o), {})).sort((a, b) => b[1] - a[1]);
     const promos = (cfg.promos || []).map(p => { const u = live.filter(b => b.promo && b.promo.code === p.code); return [p.code, u.length, u.reduce((a, b) => a - ((b.quote || {}).lines || []).filter(l => l.k === 'promo').reduce((x, l) => x + l.amount, 0), 0), u.reduce((a, b) => a + b.quote.total, 0)]; }).filter(r => r[1]);
     const vLiab = DB.vouchers.filter(v => v.status === 'active' && v.expires >= t).reduce((a, v) => a + v.balance, 0);

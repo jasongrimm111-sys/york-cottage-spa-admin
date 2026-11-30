@@ -391,7 +391,7 @@
                 ${live && !g.noShow && A.addTreatmentNow ? `<button type="button" class="btn sm g-add" data-addt="${i}">${A.ic.plus} Add a treatment</button>` : ''}</div>`; }).join('')}
           </div>
           <div class="card"><div class="card-h"><h3>Payments</h3><span>${paid ? gbp(paid) + ' paid' : 'Nothing paid yet'}</span></div>
-            ${(b.payments || []).length ? `<table class="tbl"><tbody>${b.payments.map(x => `<tr><td>${ft(x.at)}</td><td>${x.amount < 0 ? 'Refund' : 'Payment'} · ${esc(x.method || '')}${x.note ? ' · ' + esc(x.note) : ''}${x.by ? `<br><span class="small muted">by ${esc(x.by)}</span>` : ''}</td><td class="r tnum"><b>${gbp(x.amount, 2)}</b></td></tr>`).join('')}</tbody></table>` : '<p class="muted">No payments recorded.</p>'}</div>
+            ${(b.payments || []).length ? `<table class="tbl"><tbody>${b.payments.map(x => `<tr><td>${ft(x.at)}</td><td>${x.amount < 0 ? 'Refund' : 'Payment'} · ${esc(E.payName(x.method))}${x.note ? ' · ' + esc(x.note) : ''}${x.by ? `<br><span class="small muted">by ${esc(x.by)}</span>` : ''}</td><td class="r tnum"><b>${gbp(x.amount, 2)}</b></td></tr>`).join('')}</tbody></table>` : '<p class="muted">No payments recorded.</p>'}</div>
           <div class="card"><div class="card-h"><h3>Emails</h3>${b.customer && b.customer.email ? `<button class="btn sm" id="resend">Send confirmation</button>` : ''}</div>
             ${A.mailRows(emails)}${A.manageURL(b) ? `<p class="small muted" style="margin-top:8px">Guest’s private page: <a href="${esc(A.manageURL(b))}" target="_blank" rel="noopener">Manage my booking</a></p>` : ''}</div>
           <div class="card"><div class="card-h"><h3>History</h3></div><div class="list">${(b.history || []).slice().reverse().map(x => `<div class="li small"><span class="grow">${esc(x.what)}</span><span class="muted">${ft(x.at)} · ${esc(x.by || '')}</span></div>`).join('')}</div></div>
@@ -489,7 +489,7 @@
     A.change('booking', b, `Payment link sent: ${b.ref}`); A.toast('Payment link queued'); A.refresh();
   };
   A.refundDialog = async b => {
-    const paid = E.paid(b), stripe = (b.payments || []).some(p => p.method === 'card' || p.method === 'klarna');
+    const paid = E.paid(b), stripe = (b.payments || []).some(p => E.ONLINE_PAY.includes(p.method));
     const r = await A.modal({ title: 'Refund', body: `<p class="muted">${gbp(paid)} paid on ${b.ref}.</p><div class="row r2">${A.f.money('amount', 'Refund amount', Math.max(0, -due(b)) || paid)}${A.f.sel('method', 'Refund to', stripe ? 'card' : 'card terminal', [['card', 'Original card / Klarna (Stripe)'], ['card terminal', 'Card machine'], ['cash', 'Cash'], ['bank transfer', 'Bank transfer'], ['voucher', 'Gift voucher credit']])}</div>${A.f.text('note', 'Reason', '')}`,
       ok: 'Refund', danger: true, onOk: m => { const v = A.read(m); if (!(v.amount > 0)) throw new Error('Enter an amount'); if (v.amount > paid + 0.001) throw new Error(`You can refund up to ${gbp(paid)}`); return v; } });
     if (!r) return; A.doRefund(b, r.amount, r.method, r.note); A.toast('Refund recorded'); A.refresh();

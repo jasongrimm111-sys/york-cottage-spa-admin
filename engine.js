@@ -775,13 +775,17 @@
   // the gift voucher emails (user 2026-11-30): 'voucher' goes to whoever receives the gift, 'voucherReceipt' to the buyer.
   // v = a vouchers.json record { code, value, paid, buyer, buyerEmail, recipient, email, message, design, send:'them'|'me', sendOn, method, sold, expires }
   // returns { subject, body, design, heading, image } or null when the template is switched off
+  // how something was paid, in words (user 2026-11-30: Apple Pay, Google Pay, PayPal and PayPal Pay in 3 added)
+  E.PAY_NAMES = { card: 'Card', applepay: 'Apple Pay', googlepay: 'Google Pay', paypal: 'PayPal', paypal3: 'PayPal Pay in 3', klarna: 'Klarna', 'card terminal': 'Card machine', cash: 'Cash', 'bank transfer': 'Bank transfer', voucher: 'Gift voucher', free: 'No charge' };
+  E.payName = m => E.PAY_NAMES[m] || m || '';
+  E.ONLINE_PAY = ['card', 'applepay', 'googlepay', 'paypal', 'paypal3', 'klarna'];   // taken through Stripe, so refunded through Stripe
   E.voucherMail = (cfg, key, v, site) => {
     const tp = ((cfg.emails || {}).templates || {})[key]; if (!tp || tp.on === false) return null;
     const money = n => '£' + (+n || 0).toLocaleString('en-GB', { minimumFractionDigits: Math.round((+n || 0) * 100) % 100 ? 2 : 0, maximumFractionDigits: 2 });
     const all = E.voucherIdeas(cfg), fits = all.filter(i => i.cost <= (+v.value || 0)), ideas = (fits.length ? fits.slice(-5).reverse() : all.slice(0, 1)).map(i => `${i.name}: ${fits.length ? '' : 'towards '}${money(i.cost)}`);
     const later = v.send === 'them' && v.sendOn && v.sendOn > String(v.sold || '').slice(0, 10), to = v.recipient || 'them', st = String(site || '').replace(/\/?$/, '/');
     const vals = { name: v.recipient || 'there', from: v.buyer || '', buyerFirst: String(v.buyer || '').trim().split(/\s+/)[0] || 'there', value: money(v.value), total: money(v.paid != null ? v.paid : v.value),
-      code: v.code, expires: v.expires ? E.fdate(v.expires) : '', soldDate: v.sold ? E.fdate(String(v.sold).slice(0, 10)) : '', method: { card: 'Card', klarna: 'Klarna', 'card terminal': 'Card', cash: 'Cash', 'bank transfer': 'Bank transfer', free: 'No charge' }[v.method] || v.method || 'Card',
+      code: v.code, expires: v.expires ? E.fdate(v.expires) : '', soldDate: v.sold ? E.fdate(String(v.sold).slice(0, 10)) : '', method: v.method === 'card terminal' ? 'Card' : E.payName(v.method) || 'Card',
       messageLine: v.message ? '\nMessage: ' + String(v.message).replace(/\s*\n\s*/g, ' ') : '', ideas: ideas.join('\n'), site: st, phone: (cfg.business || {}).phone || '',
       deliveryLine: v.send === 'them' ? (later ? `We’ll email it to ${to} at ${v.email} on ${E.fdate(v.sendOn)}, in the morning.` : `We’ve emailed it to ${to} at ${v.email}.`) : `Here it is, ready to forward to ${to}, or print it and pop it in a card.` };
     const fill = s => String(s || '').replace(/\{(\w+)\}/g, (m, k) => vals[k] != null ? vals[k] : m);

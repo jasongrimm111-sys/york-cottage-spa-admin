@@ -81,7 +81,9 @@
         // booked before the visit and never after now (user 2026-11-29: future visits had booking and payment dates in the future)
         const lead = 3 + Math.floor(rnd() * 50), created = new Date(Math.min(E.pd(E.addD(date, -lead)).getTime() + 9 * 36e5 + rnd() * 10 * 36e5, Date.now() - (2 + rnd() * 70) * 36e5)).toISOString();
         b.created = created; b.updated = created;
-        const method = rnd() < .2 ? 'klarna' : rnd() < .05 ? 'voucher' : b.source === 'phone' && rnd() < .3 ? 'card terminal' : 'card';
+        const method0 = rnd() < .2 ? 'klarna' : rnd() < .05 ? 'voucher' : b.source === 'phone' && rnd() < .3 ? 'card terminal' : 'card';
+        // online card payments also come by Apple Pay, Google Pay and PayPal (user 2026-11-30); picked without using rnd() so the rest of the demo stays the same
+        const method = method0 === 'card' && b.source === 'web' ? (['applepay', 'card', 'googlepay', 'paypal', 'card', 'applepay', 'paypal3', 'card'][n % 8]) : method0;
         const due = b.quote.balance && E.between(today, b.quote.balanceDue) > 0 ? b.quote.deposit : b.quote.total;
         if (b.source !== 'web' && off > 3 && rnd() < .35) { b.status = 'pending'; b.payLink = { sent: created, expires: E.addD(E.localISO(new Date(created)), 7) }; }
         else b.payments.push({ id: 'pay' + n, at: created, amount: due, method, kind: 'payment', note: method === 'voucher' ? 'Gift voucher' : '' });
