@@ -188,7 +188,7 @@
     ['Run The Day', [['today', 'Day View', 'today'], ['calendar', 'Calendars', 'cal'], ['consults', 'Consultation Forms', 'log'], ['bookings', 'Bookings', 'list'], ['waitlist', 'Waitlist', 'wait']]],
     ['Team', [['staff', 'Staff', 'staff'], ['rota', 'Rota', 'rota'], ['requests', 'Time Off & Sickness', 'rota']]],
     ['Guests & Sales', [['support', 'Support', 'mail'], ['customers', 'Customers', 'cust'], ['marketing', 'Email Guests', 'mail'], ['maillog', 'Email Log', 'mail'], ['vouchers', 'Gift Vouchers', 'gift'], ['promos', 'Discount Codes', 'tag'], ['reports', 'Reports', 'chart']]],
-    ['Set-Up', [['spa', 'Hours & Sessions', 'spa'], ['treatments', 'Treatments', 'treat'], ['rooms', 'Rooms', 'bed'], ['products', 'Booking Types', 'box'], ['gallery', 'Gallery', 'img'], ['sitetext', 'Website Text', 'log'], ['rates', 'Date Prices', 'price'], ['channels', 'Booking Sites', 'box'], ['emails', 'Emails', 'mail'], ['rules', 'Rules', 'log'], ['settings', 'Settings', 'cog']]]
+    ['Set-Up', [['spa', 'Hours & Sessions', 'spa'], ['treatments', 'Treatments', 'treat'], ['rooms', 'Rooms', 'bed'], ['products', 'Booking Types', 'box'], ['gallery', 'Gallery', 'img'], ['sitetext', 'Website Text', 'log'], ['rates', 'Date Prices', 'price'], ['channels', 'Booking Sites', 'box'], ['emails', 'Emails', 'mail'], ['rules', 'System Rules', 'log'], ['settings', 'Settings', 'cog']]]
   ];
   A.isTher = () => !!(St.S.user && !A.can('staff.view') && A.myStaff());   // sees only their own day
   A.reshell = () => { shell(); route(); saveSt(); };
@@ -199,7 +199,7 @@
     const mine = A.myStaff() ? [['My Work', [['staffday/' + A.myStaff(), 'My Day', 'me']]]] : [], allNav = NAV.map(([h, items]) => [h, items.filter(([r]) => A.canRoute(r))]);
     const nav = [...allNav.slice(0, 1), ...mine, ...allNav.slice(1)].filter(([, items]) => items.length);
     document.body.innerHTML = `<div class="app">
-      <aside class="side" id="side"><a class="brand" href="#/${A.homeRoute()}"><i class="brand-lotus">${A.lotus()}</i><span><b>York Cottage</b><small>Spa admin</small></span></a>
+      <aside class="side" id="side"><a class="brand" href="#/${A.homeRoute()}"><i class="brand-lotus">${A.lotus()}</i><span><b>York Cottage Spa</b><small>Management System</small></span></a>
         <nav class="nav">${nav.map(([h, items]) => `<div class="nav-h">${h}</div>` + items.map(([r, t, ic]) => `<a href="#/${r}" data-r="${r.split('/')[0]}">${A.ic[ic]}<span>${t}</span>${r === 'bookings' || r === 'waitlist' || r === 'todo' || r === 'support' || r === 'consults' ? `<span class="cnt" data-cnt="${r}" hidden></span>` : ''}</a>`).join('')).join('')}</nav>
         <div class="side-foot">${S.mode === 'demo' ? '<span class="demo-tag">OFFLINE DEMO</span><br>Changes here are kept in this browser only and aren’t saved to York Cottage’s data.<br><button class="btn sm" id="leaveDemo" style="margin-top:8px;color:var(--ink)">Go to the real portal</button>' : `Signed in as ${esc(S.user.name)}<br><span style="opacity:.7">Everything saves to York Cottage’s private data store</span>`}${S.realUser ? '<br><button class="btn sm" id="backMgr" style="margin-top:8px;color:var(--ink)">Back to the manager view</button>' : ''}</div></aside>
       <div class="main"><header class="top">
@@ -390,7 +390,7 @@
     } catch (err) { console.error(err); el.innerHTML = `<div class="note bad">Something went wrong showing this page: ${esc(err.message)}</div>`; }
     if (!same) scrollTo(0, 0);
     counts();
-    document.title = (($('.vh h1', el) || {}).textContent || 'Admin') + ' · York Cottage admin';
+    document.title = (($('.vh h1', el) || {}).textContent || 'Home') + ' · York Cottage Spa Management System';
     // a main page is named as in the menu ("Back to Today"), anything else by its heading ("Back to Olivia Barker")
     { const on = $('.nav a.on'); lastHash = location.hash; lastTitle = ((on && on.dataset.r === name ? (on.querySelector('span') || {}).textContent : ($('.vh h1', el) || {}).textContent) || 'the last page').trim().slice(0, 40); }
   }
@@ -412,7 +412,7 @@
   // ---------- sign-in screens ----------
   function authScreen(kind, msg) {
     const vaultMissing = kind === 'setup';
-    document.body.innerHTML = `<div class="auth"><div class="auth-pic">${A.lotus('auth-lotus')}<div class="eyebrow" style="color:#f3c6ad">York Cottage Spa</div><h1>Admin portal</h1><p>Bookings, therapists, rooms, treatments, prices and reports in one place.</p></div>
+    document.body.innerHTML = `<div class="auth"><div class="auth-pic">${A.lotus('auth-lotus')}<div class="eyebrow" style="color:#f3c6ad">York Cottage Spa</div><h1>Management System</h1><p>Bookings, therapists, rooms, treatments, prices and reports in one place.</p></div>
       <div class="auth-box"><div class="auth-card">
       ${vaultMissing ? `<div class="eyebrow">First set-up</div><h2>Create the owner login</h2><p class="lead">This connects the portal to its private data store on GitHub and makes you the owner. You only do this once. It starts with York Cottage’s settings already in place (sessions, prices, rooms, treatments, two therapists), and no sample bookings.</p>
         <ol class="steps-list"><li>On GitHub, create a fine-grained access key with access to <b>${St.CONF.adminRepo}</b>, <b>${St.CONF.dataRepo}</b> and <b>${St.CONF.liveRepo}</b>, with <b>Contents: Read and write</b>.</li><li>Paste it below with your name, email and a strong password.</li><li>The key is saved only in encrypted form, unlocked by your password.</li></ol>

@@ -349,7 +349,7 @@
         ${sel('when', [['upcoming', 'Upcoming'], ['today', 'Today'], ['week', 'Next 7 days'], ['past', 'Past'], ['all', 'All dates']])}
         ${sel('status', [['', 'Any status'], ['pending', 'Awaiting payment'], ['owing', 'Money owed'], ['enquiry', 'Enquiries'], ['cancelled', 'Cancelled']])}
         ${sel('product', [['', 'All types'], ...Object.entries(cfg.products).map(([k, p]) => [k, p.name])])}
-        ${sel('source', [['', 'Any source'], ['web', 'Website'], ['phone', 'Phone'], ['email', 'Email'], ['walk-in', 'Walk-in'], ['admin', 'Admin'], ['sites', 'Any booking site'], ['booking', 'Booking.com'], ['expedia', 'Expedia'], ['airbnb', 'Airbnb'], ['vrbo', 'Vrbo'], ['agoda', 'Agoda'], ['ctrip', 'Trip.com'], ['google', 'Google']])}
+        ${sel('source', [['', 'Any source'], ['web', 'Website'], ['phone', 'Phone'], ['email', 'Email'], ['walk-in', 'Walk-in'], ['admin', 'Taken by the team'], ['sites', 'Any booking site'], ['booking', 'Booking.com'], ['expedia', 'Expedia'], ['airbnb', 'Airbnb'], ['vrbo', 'Vrbo'], ['agoda', 'Agoda'], ['ctrip', 'Trip.com'], ['google', 'Google']])}
       </div>
       <div class="card flush"><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Date</th><th>Booking</th><th>Guest</th><th class="r">Guests</th><th class="r">Total</th><th class="r">To pay</th><th>Status</th></tr></thead><tbody>
       ${shown.map(b => `<tr class="click" data-go="${b.id}"><td class="tnum"><b>${fd(b.date)}</b><br><span class="small muted">${arriveTime(b)}${b.nights ? ' · ' + b.nights + 'n' : ''}</span></td><td>${A.prodDot(b.product)} ${esc(A.pname(b.product))}<br><span class="small muted">${b.ref}${b.source && b.source !== 'web' ? ' · ' + b.source : ''}</span></td><td>${b.customer && b.customer.email ? `<a class="guest-link" href="#/customer/${encodeURIComponent(b.customer.email.toLowerCase())}" title="See all their bookings">${esc(A.cust(b))}</a>` : `<b>${esc(A.cust(b))}</b>`}<br><span class="small muted">${b.guests > 1 ? 'with ' + esc(A.guestNames(b, { others: true }).join(', ')) : esc((b.customer || {}).email || '')}</span></td><td class="r">${b.guests}</td><td class="r tnum">${gbp((b.quote || {}).total)}</td><td class="r tnum">${E.live(b) && due(b) > 0.009 ? gbp(due(b)) : '—'}</td><td>${A.statusBadge(b)}</td></tr>`).join('') || '<tr><td colspan="7"><div class="empty"><b>No bookings match</b>Try other filters.</div></td></tr>'}
@@ -394,7 +394,7 @@
             ${b.tags && b.tags.length ? `<dt>Tags</dt><dd>${b.tags.map(t => `<span class="badge">${esc(t)}</span>`).join(' ')}</dd>` : ''}
             ${b.notes ? `<dt>Guest notes</dt><dd>${esc(b.notes)}</dd>` : ''}
             ${b.internal ? `<dt>Staff notes</dt><dd>${esc(b.internal)}</dd>` : ''}
-            <dt>Source</dt><dd>${b.channel ? `<b>${esc(b.channel.name)}</b> (through Beds24${b.channel.apiReference ? ', their ref ' + esc(b.channel.apiReference) : ''})${b.test || b.channel.test ? ' <span class="badge warn">Test</span>' : ''}` : esc({ web: 'Website', phone: 'Phone', email: 'Email', 'walk-in': 'Walk-in', admin: 'Admin' }[b.source] || b.source || 'Admin')} · made ${ft(b.created)}</dd></dl></div>
+            <dt>Source</dt><dd>${b.channel ? `<b>${esc(b.channel.name)}</b> (through Beds24${b.channel.apiReference ? ', their ref ' + esc(b.channel.apiReference) : ''})${b.test || b.channel.test ? ' <span class="badge warn">Test</span>' : ''}` : esc({ web: 'Website', phone: 'Phone', email: 'Email', 'walk-in': 'Walk-in', admin: 'Taken by the team' }[b.source] || b.source || 'Taken by the team')} · made ${ft(b.created)}</dd></dl></div>
           <div class="card"><div class="card-h"><h3>Guests & treatments</h3>${A.consultURL(b) && E.addD(b.date, b.nights || 0) >= today() ? '<button class="btn sm ghost" id="cLink" title="Copy the guest’s online form link">Copy form link</button>' : ''}</div>
             ${(b.guestList || []).map((g, i) => { const its = (b.items || []).filter(x => x.guest === i).sort((a, c) => a.start.localeCompare(c.start));
               const onDay = b.status !== 'cancelled' && b.date <= today() && E.addD(b.date, b.nights || 0) >= today(), live = b.status !== 'cancelled' && E.addD(b.date, b.nights || 0) >= today();
@@ -838,7 +838,7 @@
         return;
       }
       B.created = now; B.createdBy = by;
-      B.history.push({ at: now, by, what: 'Booking made in the admin portal' });
+      B.history.push({ at: now, by, what: 'Booking made in the York Cottage Spa Management System' });
       B.status = st.payMode === 'link' ? 'pending' : st.payMode === 'enquiry' ? 'enquiry' : 'confirmed';
       if (st.payMode === 'paid') B.payments.push({ id: uid('pay'), at: now, amount: st.pay.amount ?? B.quote.deposit, method: st.pay.method, kind: 'payment', by });
       if (B.promo) { const pr = cfg.promos.find(x => x.id === B.promo.id); if (pr) { pr.used = (pr.used || 0) + 1; A.change('cfg'); } }

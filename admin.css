@@ -1565,3 +1565,6 @@ button:has(> .cflag){position:relative;overflow:visible}
 @media (max-width:860px){.mv{grid-template-columns:minmax(0,1fr)}.mv-side{order:-1;border-left:0;border-bottom:1px solid var(--line)}.mv-stick{position:static;padding:14px 16px;gap:10px}
   .mv-det > summary{display:block;cursor:pointer;font-weight:600;font-size:14px;padding:2px 0}.mv-det[open] .mv-facts{margin-top:8px}}
 @media (max-width:860px){.mv-det > summary{color:var(--clay);list-style:none}.mv-det > summary::-webkit-details-marker{display:none}.mv-det > summary::after{content:" ▾"}.mv-det[open] > summary::after{content:" ▴"}}
+
+/* the menu name fits on one line each (user 2026-11-30: Management System) */
+.side .brand b,.brand b{font-size:20px;white-space:nowrap}.brand small{font-size:10px;letter-spacing:.11em;white-space:nowrap}

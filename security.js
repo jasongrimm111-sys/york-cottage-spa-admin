@@ -82,13 +82,13 @@
     if (!(await bioAvailable())) throw new Error('This device doesn’t have fingerprint or face unlock set up');
     const salt = crypto.getRandomValues(new Uint8Array(32));
     const cred = await navigator.credentials.create({ publicKey: {
-      rp: { name: 'York Cottage admin', id: rpId() }, user: { id: crypto.getRandomValues(new Uint8Array(16)), name: email, displayName: name || email },
+      rp: { name: 'York Cottage Spa Management System', id: rpId() }, user: { id: crypto.getRandomValues(new Uint8Array(16)), name: email, displayName: name || email },
       challenge: crypto.getRandomValues(new Uint8Array(32)), pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
       authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'preferred' }, timeout: 60000,
       extensions: { prf: { eval: { first: salt } } } } });
     if (!cred) throw new Error('Set-up was cancelled');
     const ext = cred.getClientExtensionResults ? cred.getClientExtensionResults() : {};
-    if (!ext.prf || ext.prf.enabled === false) throw new Error('This device or browser can’t do fingerprint sign-in for the admin yet. Try the latest Chrome, Edge or Safari.');
+    if (!ext.prf || ext.prf.enabled === false) throw new Error('This device or browser can’t do fingerprint sign-in for the York Cottage Spa Management System yet. Try the latest Chrome, Edge or Safari.');
     let out = ext.prf.results && ext.prf.results.first;
     if (!out) {   // some devices only give the secret when it's used, so use it once now
       const a = await navigator.credentials.get({ publicKey: { challenge: crypto.getRandomValues(new Uint8Array(32)), rpId: rpId(), allowCredentials: [{ type: 'public-key', id: cred.rawId }], userVerification: 'required', timeout: 60000, extensions: { prf: { eval: { first: salt } } } } });

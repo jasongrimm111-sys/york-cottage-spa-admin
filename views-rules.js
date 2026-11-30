@@ -24,7 +24,7 @@
     const kept = E.houseReservedText(cfg);
 
     // ---- at a glance ----
-    out.push(card('glance', 'The big rules', 'What the booking system always makes sure of, on the website and in the admin.', [
+    out.push(card('glance', 'The big rules', 'What the booking system always makes sure of, on the website and in the York Cottage Spa Management System.', [
       'A day or session is only offered if <b>every guest’s included treatment</b> can be given a time, after the lunch or food service has been staffed.',
       'An extra treatment is only offered if <b>everyone’s treatments still fit</b> with it.',
       'Guests choose a time for every treatment before they can pay. Changing the date or session clears their treatment choices and times.',
@@ -177,7 +177,7 @@
     out.push(card('online', 'Booking online', '', [
       `Online bookings can be made up to <b>${r.bookAheadDays} days</b> ahead, from <b>${window.YCEngine.earliestText(r.minNoticeHours)}</b> onwards (any time of day).`,
       `Times are held for <b>${r.holdMinutes || 30} minutes</b> while a guest pays.`,
-      'Staff booking in the admin follow the same rules, and can see times guests are paying for as taken. They can override a full or kept session for a spa day.'
+      'Staff booking in the York Cottage Spa Management System follow the same rules, and can see times guests are paying for as taken. They can override a full or kept session for a spa day.'
     ], '#/settings/rules'));
 
     // ---- ways to pay, splitting the bill, refunds ----
@@ -230,12 +230,12 @@
         'Nights close for anything that would stop the website selling them: bookings from anywhere, closures (the whole house, bedrooms, the spa, treatments or one bedroom), and spa bookings during the whole house’s own times.',
         'Availability and prices are sent every hour, and straight away after a booking changes. In Beds24, room dependencies close the other listings the moment a booking lands.',
         `Bookings come in marked with the site they were made on. Guests are emailed a welcome with a link to add treatments to their stay (paid for separately), for spa breaks and the whole house; the team arranges the times. ${C.paidBy === 'us' ? 'We take the payment.' : 'The site collects the payment.'}`,
-        'Cancelling or moving a booking-site booking is done on that site, which handles any refund; ours updates by itself and the guest gets our cancellation email too. Staff are reminded of this before cancelling or moving one in the admin.',
+        'Cancelling or moving a booking-site booking is done on that site, which handles any refund; ours updates by itself and the guest gets our cancellation email too. Staff are reminded of this before cancelling or moving one in the York Cottage Spa Management System.',
         'A booking for room types that overlap (for example the main house plus a King room) or with no free bedroom of its type comes in with a warning for staff to sort out with the guest.'
       ], '#/channels/settings')); }
 
     const toc = [['glance', 'The big rules'], ['hours', 'Hours'], ['types', 'Booking types'], ['prices', 'Prices'], ['treat', 'Treatments'], ['plan', 'Planning'], ['cover', 'Staff cover'], ['breaks', 'Breaks'], ['food', 'Food'], ['cap', 'Capacity'], ['staff', 'Staff'], ['online', 'Online'], ['pay', 'Paying'], ['gift', 'Gift vouchers'], ['emails', 'Emails'], ['sites', 'Booking sites']];
-    return { html: `<div class="vh"><div><div class="eyebrow">Set-up</div><h1>Rules</h1><p>Everything the booking system follows, worked out from your current settings.</p></div></div>
+    return { html: `<div class="vh"><div><div class="eyebrow">Set-up</div><h1>System Rules</h1><p>Everything the booking system follows, worked out from your current settings.</p></div></div>
       <nav class="rl-toc">${toc.map(([id, t]) => `<a href="#rl-${id}" data-rl="${id}">${t}</a>`).join('')}</nav>${out.join('')}`,
       wire: el => el.querySelectorAll('[data-rl]').forEach(a => a.onclick = e => { e.preventDefault(); const t = el.querySelector('#rl-' + a.dataset.rl); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); }) };
   };

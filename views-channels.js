@@ -196,7 +196,7 @@
         if (!A.validEmail(x.email)) { msg.textContent = 'Add an email'; return; }
         const id = 90000000 + Math.floor(Math.random() * 9999999), now = new Date().toISOString(), dep = E.addD(x.arrival, nights);
         const base = { test: true, propertyId: c.propertyId || 'test', status: 'new', arrival: x.arrival, departure: dep, numChild: 0, firstName: x.first, lastName: x.last, email: x.email, phone: x.phone, channel: x.site,
-          apiSource: (SITES.find(s => s[0] === x.site) || [])[1], apiReference: String(Math.floor(1e9 + Math.random() * 8e9)), bookingTime: now, modifiedTime: now, comments: 'Test booking made in the admin' };
+          apiSource: (SITES.find(s => s[0] === x.site) || [])[1], apiReference: String(Math.floor(1e9 + Math.random() * 8e9)), bookingTime: now, modifiedTime: now, comments: 'Test booking made in the York Cottage Spa Management System' };
         const parts = house ? [{ ...base, id, isHouse: true, numAdult: guests, price: +x.price || 0 }]
           : picked.map((t, i) => ({ ...base, id: id + i, masterId: picked.length > 1 ? id : undefined, childOf: i ? id : undefined, ourType: t.id, roomId: t.roomId || undefined, ourRooms: picked.map(x => x.name), numAdult: Math.floor(guests / picked.length) + (i < guests % picked.length ? 1 : 0), price: i ? 0 : +x.price || 0 }));
         msg.textContent = 'Sending…';

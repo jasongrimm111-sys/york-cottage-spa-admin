@@ -245,7 +245,7 @@
     return DB[f.replace('.json', '')];
   }
   async function writeFile(f, tries = 0) {
-    const data = contentOf(f), by = S.user ? S.user.name : 'Admin';
+    const data = contentOf(f), by = S.user ? S.user.name : 'The team';
     try {
       const r = await S.gh.put(CONF.dataRepo, f, data, S.sha[f], `${by}: update ${f}`);
       S.sha[f] = r.content.sha;
@@ -528,7 +528,7 @@
     const o = { id: 'o' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), at: new Date().toISOString(), by: S.user.name, status: S.mode === 'demo' ? 'demo' : 'queued', ...job };
     S.DB.outbox.push(o); S.DB.outbox = S.DB.outbox.slice(-8000); touch('outbox'); return o;
   }
-  function audit(what, ref) { if (!what) return; S.DB.audit.push({ at: new Date().toISOString(), by: S.user ? S.user.name : 'Admin', what, ref: ref || '' }); }
+  function audit(what, ref) { if (!what) return; S.DB.audit.push({ at: new Date().toISOString(), by: S.user ? S.user.name : 'The team', what, ref: ref || '' }); }
 
   root.YCStore = { S, CONF, reloadTickets, signIn, resume, renameUser, reload, sessName: async () => { try { const x = await sessNow(); return x && x.user ? x.user.name : ''; } catch (e) { return ''; } }, startDemo, setup, signOut, users, addUser, removeUser, changePassword, replaceToken, resetCreate, resetUse, bioSetup, bioRemove, bioSignIn, consultKey, makeConsultKey, saveConsult, listConsults, touch, saveNow, publish, queue, audit, getVault, month, sha, loadDemo, DEMO_KEY,
     onChange: f => S.listeners.push(f) };
