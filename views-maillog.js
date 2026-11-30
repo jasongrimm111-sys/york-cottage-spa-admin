@@ -21,7 +21,9 @@
   };
   const LABEL = { bounced: ['Bounced', 'bad'], failed: ['Failed', 'bad'], waiting: ['Waiting for email set-up', 'warn'], queued: ['Waiting to send', 'info'], skipped: ['Not sent (sample guest)', ''], demo: ['Demo (not sent)', ''],
     clicked: ['Clicked', 'ok'], opened: ['Opened', 'ok'], delivered: ['Delivered', 'ok'], sent: ['Sent', ''] };
-  A.mailTestBar = () => { const em = (A.cfg() || {}).emails || {}; return em.redirectOn ? `<div class="note warn mail-test"><b>Testing:</b> every email goes to <b>${esc(em.redirectTo || 'no address yet, so nothing is sent')}</b>, not to guests or staff. <a href="#/emails/auto">Change</a></div>` : ''; };
+  const TB = 'yc-testbar-closed', tbKey = em => String(em.redirectTo || '').toLowerCase();
+  A.closeTestBar = btn => { try { localStorage.setItem(TB, tbKey((A.cfg() || {}).emails || {})); } catch (e) {} btn.parentElement.remove(); };
+  A.mailTestBar = () => { const em = (A.cfg() || {}).emails || {}; let shut = ''; try { shut = localStorage.getItem(TB) || ''; } catch (e) {} return em.redirectOn && shut !== tbKey(em) ? `<div class="note warn mail-test"><b>Testing:</b> every email goes to <b>${esc(em.redirectTo || 'no address yet, so nothing is sent')}</b>, not to guests or staff. <a href="#/emails/auto">Change</a><button type="button" class="mail-test-x" aria-label="Close this reminder" onclick="YCA.closeTestBar(this)">×</button></div>` : ''; };
   A.mailLabel = LABEL;
   const typeOf = o => o.type === 'sms' ? 'texts' : o.internal ? 'team' : o.campaign ? 'marketing' : GROUP(o.template || '');
   const TYPES = [['all', 'All types'], ['bookings', 'Bookings'], ['vouchers', 'Gift vouchers'], ['marketing', 'Marketing'], ['waitlist', 'Waitlist'], ['team', 'Team alerts'], ['texts', 'Text messages'], ['other', 'Other']];
@@ -58,8 +60,8 @@
     const DB = A.DB(), cfg = A.cfg(), em = cfg.emails || {}, now = Date.now(), t = today(), day = 864e5, out = (DB.outbox || []).filter(o => !o.test);
     const recent = out.filter(o => now - new Date(o.at).getTime() < 7 * day && o.type !== 'sms'), st = recent.map(A.mailState);
     const n = s => st.filter(x => s.includes(x)).length, gone = n(['sent', 'delivered', 'opened', 'clicked']);
-    const stuck = out.filter(o => o.status === 'queued' && now - new Date(o.at).getTime() > 2 * 3600e3).length;
-    const waiting = out.filter(o => o.status === 'waiting').length, bounced = n(['bounced']), failed = n(['failed']);
+    const stuck = out.filter(o => o.status === 'queued' && o.type !== 'image' && now - new Date(o.at).getTime() > 2 * 3600e3).length;
+    const isMail = o => !['image', 'sms'].includes(o.type) && !/not set up \(add OPENAI|pictures not set up/.test(o.error || ''), waiting = out.filter(o => o.status === 'waiting' && isMail(o) && /email not set up/.test(o.error || '')).length, bounced = n(['bounced']), failed = n(['failed']);
     const last = out.filter(o => ['sent', 'done'].includes(o.status) && o.type !== 'sms').map(o => o.done || o.at).sort().pop();
     // scheduled in the next 7 days: gift vouchers on a date, before-the-visit emails and balance reminders
     const in7 = E.addD(t, 7), pre = +em.preArrivalDays || 3, balD = +em.balanceReminderDays || 7, live = DB.bookings.filter(E.live);

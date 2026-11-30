@@ -1571,3 +1571,5 @@ button:has(> .cflag){position:relative;overflow:visible}
 
 .mail-test{margin-bottom:14px;padding:9px 14px;font-size:14px}
 @media print{.mail-test{display:none}}
+
+.mail-test{position:relative;padding-right:40px}.mail-test-x{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:28px;height:28px;border-radius:8px;font-size:20px;line-height:1;color:inherit;opacity:.7}.mail-test-x:hover{opacity:1;background:rgba(0,0,0,.06)}
