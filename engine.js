@@ -802,6 +802,12 @@
   E.PAY_NAMES = { card: 'Card', applepay: 'Apple Pay', googlepay: 'Google Pay', bank: 'Pay by bank', paypal: 'PayPal', paypal3: 'PayPal Pay in 3', klarna: 'Klarna', 'card terminal': 'Card machine', cash: 'Cash', 'bank transfer': 'Bank transfer', voucher: 'Gift voucher', free: 'No charge' };
   E.payName = m => E.PAY_NAMES[m] || m || '';
   E.ONLINE_PAY = ['card', 'applepay', 'googlepay', 'bank', 'paypal', 'paypal3', 'klarna'];   // taken through Stripe, so refunded through Stripe
+  // a print-friendly copy of a voucher (user 2026-11-30): its details travel after the # of the link, which is never sent to a server
+  E.voucherPrintURL = (site, v) => { const j = JSON.stringify([v.code, +v.value || 0, v.recipient || '', v.buyer || '', String(v.message || '').slice(0, 300), v.design || 'sage', v.expires || '']);
+    const b = typeof Buffer !== 'undefined' ? Buffer.from(j, 'utf8').toString('base64') : btoa(Array.from(new TextEncoder().encode(j), c => String.fromCharCode(c)).join(''));
+    return String(site || '').replace(/\/?$/, '/') + 'print-voucher.html#' + b.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+  E.voucherPrintRead = h => { try { const b = String(h || '').replace(/-/g, '+').replace(/_/g, '/'), a = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(b), c => c.charCodeAt(0))));
+    if (!Array.isArray(a) || !/^[A-Z0-9-]{4,20}$/i.test(a[0]) || !(a[1] > 0)) return null; return { code: a[0], value: +a[1], recipient: String(a[2] || ''), buyer: String(a[3] || ''), message: String(a[4] || ''), design: String(a[5] || ''), expires: /^\d{4}-\d\d-\d\d$/.test(a[6]) ? a[6] : '' }; } catch (e) { return null; } };
   E.voucherMail = (cfg, key, v, site) => {
     const tp = ((cfg.emails || {}).templates || {})[key]; if (!tp || tp.on === false) return null;
     const money = n => '£' + (+n || 0).toLocaleString('en-GB', { minimumFractionDigits: Math.round((+n || 0) * 100) % 100 ? 2 : 0, maximumFractionDigits: 2 });
@@ -811,8 +817,11 @@
       code: v.code, expires: v.expires ? E.fdate(v.expires) : '', soldDate: v.sold ? E.fdate(String(v.sold).slice(0, 10)) : '', method: v.method === 'card terminal' ? 'Card' : E.payName(v.method) || 'Card',
       messageLine: v.message ? '\nMessage: ' + String(v.message).replace(/\s*\n\s*/g, ' ') : '', ideas: ideas.join('\n'), site: st, phone: (cfg.business || {}).phone || '',
       deliveryLine: v.send === 'them' ? (later ? `We’ll email it to ${to} at ${v.email} on ${E.fdate(v.sendOn)}, in the morning.` : `We’ve emailed it to ${to} at ${v.email}.`) : `Here it is, ready to forward to ${to}, or print it and pop it in a card.` };
+    // sent to the buyer to pass on: a print-friendly version (templates saved before {printLine} existed get it above the payment)
+    vals.printLine = key === 'voucherReceipt' && v.send !== 'them' ? 'Print your voucher: ' + E.voucherPrintURL(st, v) + '\n\n' : '';
     const fill = s => String(s || '').replace(/\{(\w+)\}/g, (m, k) => vals[k] != null ? vals[k] : m);
-    return { subject: fill(tp.subject), body: fill(tp.body).replace(/\n{3,}/g, '\n\n'), design: v.design || 'sage', ...(tp.heading ? { heading: fill(tp.heading) } : {}), ...(tp.image ? { image: tp.image } : {}) };
+    const tb = key === 'voucherReceipt' && !/\{printLine\}/.test(tp.body) ? String(tp.body).replace(/(\n\n)(Payment:\n)/, '$1{printLine}$2') : tp.body;
+    return { subject: fill(tp.subject), body: fill(tb).replace(/\n{3,}/g, '\n\n'), design: v.design || 'sage', ...(tp.heading ? { heading: fill(tp.heading) } : {}), ...(tp.image ? { image: tp.image } : {}) };
   };
   E.includedPick = (cfg, product) => ((cfg.products[product] || {}).includedPick === 'all' ? 'all' : 'one');
   // is this treatment sold on its own (as an extra, or treatments only)?

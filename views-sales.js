@@ -127,7 +127,7 @@
           if (r.send === 'them' && !later && mail('voucher', v.email)) v.sentAt = new Date().toISOString();
           const receipt = mail('voucherReceipt', r.buyerEmail);
           DB.vouchers.push(v); A.change('vouchers', null, `Voucher ${v.code} sold (${v.name})`);
-          const said = [v.sentAt ? 'Emailed to ' + esc(v.email) : later ? 'Will be emailed to ' + esc(v.email) + ' on ' + fdy(v.sendOn) : '', receipt ? 'Receipt sent to ' + esc(r.buyerEmail) : ''].filter(Boolean);
+          const said = [v.sentAt ? 'Emailed to ' + esc(v.email) : later ? 'Will be emailed to ' + esc(v.email) + ' on ' + fdy(v.sendOn) : '', receipt ? 'Receipt sent to ' + esc(r.buyerEmail) : '', v.send !== 'them' ? '<a href="' + esc(E.voucherPrintURL(A.siteURL(), v)) + '" target="_blank" rel="noopener">Print the voucher</a>' : ''].filter(Boolean);
           await A.modal({ title: 'Voucher created', ok: 'Done', cancel: '', body: '<div style="text-align:center;padding:10px"><div class="eyebrow">' + esc(v.name) + '</div><h2 style="font-size:40px;margin:8px 0" class="tnum">' + v.code + '</h2><p>Worth ' + gbp(v.value) + ' · valid until ' + fdy(v.expires) + '</p>' + (said.length ? '<p class="muted small">' + said.join(' · ') + (St.S.mode === 'demo' ? ' (demo: not really sent)' : '') + '</p>' : '') + '</div>' });
           A.refresh();
         };
@@ -155,7 +155,7 @@
                 ${row('For', `${esc(v.recipient || '—')}${v.send === 'them' && v.email ? `<div class="small muted">${esc(v.email)}</div>` : ''}`)}
                 ${row('Delivery', delivery())}</div></div>
             <div class="vm-main">
-              <section><div class="vm-h"><h3>Emails</h3><span><button type="button" class="btn sm" data-rs="voucher">${A.ic.mail} Resend the voucher</button><button type="button" class="btn sm" data-rs="voucherReceipt">${A.ic.mail} Resend the receipt</button></span></div>
+              <section><div class="vm-h"><h3>Emails</h3><span><button type="button" class="btn sm" data-rs="voucher">${A.ic.mail} Resend the voucher</button><button type="button" class="btn sm" data-rs="voucherReceipt">${A.ic.mail} Resend the receipt</button><a class="btn sm" href="${esc(E.voucherPrintURL(A.siteURL(), v))}" target="_blank" rel="noopener">${A.ic.print} Print</a></span></div>
                 ${mails().length ? A.mailRows(mails()) : '<p class="muted small">No emails for this voucher yet.</p>'}<p class="small muted" style="margin-top:6px">Click an email to see it exactly as they received it.</p></section>
               <section><div class="vm-h"><h3>Spent</h3>${v.status === 'active' && left() > 0 ? '<button type="button" class="btn sm" id="vmUse">' + A.ic.plus + ' Take it off a bill</button>' : ''}</div>
                 ${(v.uses || []).length ? `<div class="list">${v.uses.slice().reverse().map(u => `<div class="li"><span class="grow"><b>${esc(u.ref || 'Used')}</b><span class="small muted">${ft(u.at)}${u.via === 'online' ? ' · online booking' : u.by ? ' · ' + esc(u.by) : ''}</span></span><b class="tnum">−${gbp(u.amount, 2)}</b></div>`).join('')}</div>` : '<p class="muted small">Not spent yet.</p>'}</section>
