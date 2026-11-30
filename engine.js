@@ -817,10 +817,10 @@
       code: v.code, expires: v.expires ? E.fdate(v.expires) : '', soldDate: v.sold ? E.fdate(String(v.sold).slice(0, 10)) : '', method: v.method === 'card terminal' ? 'Card' : E.payName(v.method) || 'Card',
       messageLine: v.message ? '\nMessage: ' + String(v.message).replace(/\s*\n\s*/g, ' ') : '', ideas: ideas.join('\n'), site: st, phone: (cfg.business || {}).phone || '',
       deliveryLine: v.send === 'them' ? (later ? `We’ll email it to ${to} at ${v.email} on ${E.fdate(v.sendOn)}, in the morning.` : `We’ve emailed it to ${to} at ${v.email}.`) : `Here it is, ready to forward to ${to}, or print it and pop it in a card.` };
-    // sent to the buyer to pass on: a print-friendly version (templates saved before {printLine} existed get it above the payment)
-    vals.printLine = key === 'voucherReceipt' && v.send !== 'them' ? 'Print your voucher: ' + E.voucherPrintURL(st, v) + '\n\n' : '';
+    // a print-friendly version: in the gift email, and in the receipt when the buyer has it to pass on (templates saved before {printLine} existed get it too)
+    vals.printLine = key === 'voucher' || (key === 'voucherReceipt' && v.send !== 'them') ? 'Print your voucher: ' + E.voucherPrintURL(st, v) + '\n\n' : '';
     const fill = s => String(s || '').replace(/\{(\w+)\}/g, (m, k) => vals[k] != null ? vals[k] : m);
-    const tb = key === 'voucherReceipt' && !/\{printLine\}/.test(tp.body) ? String(tp.body).replace(/(\n\n)(Payment:\n)/, '$1{printLine}$2') : tp.body;
+    const tb = /\{printLine\}/.test(tp.body) ? tp.body : key === 'voucherReceipt' ? String(tp.body).replace(/(\n\n)(Payment:\n)/, '$1{printLine}$2') : key === 'voucher' ? String(tp.body).replace(/(\n\n)(Book your visit:|Book now:)/, '$1{printLine}$2') : tp.body;
     return { subject: fill(tp.subject), body: fill(tb).replace(/\n{3,}/g, '\n\n'), design: v.design || 'sage', ...(tp.heading ? { heading: fill(tp.heading) } : {}), ...(tp.image ? { image: tp.image } : {}) };
   };
   E.includedPick = (cfg, product) => ((cfg.products[product] || {}).includedPick === 'all' ? 'all' : 'one');

@@ -4,9 +4,10 @@
 // email log to preview exactly what the guest sees.
 (function (root) {
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  let SITE = 'https://yorkcottages.grimmittgames.com/';   // where the email's pictures are, set for each email
   const BTN = /^(Manage your booking|Pay here|Pay now|Book it here(?: before someone else does)?|Fill in your consultation form|Please complete your consultation form before you arrive|Book online and enter the code when you pay|Reply in the admin|Open it|See your day in the admin|See the conversation|Open the booking|Approve it and sort out their treatments in the admin|Get directions|Leave a review|Book now|Choose your treatments|Add treatments to your stay|Book your visit|Print your voucher|See your gift voucher|Print or forward it)\s*:?\s*(https?:\/\/\S+)\s*$/i;
   const link = s => esc(s).replace(/(https?:\/\/[^\s<]+[^\s<.,)])/g, '<a href="$1" style="color:#9a5d3f;text-decoration:underline">$1</a>');
-  const button = (label, url) => `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:6px 0 10px"><tr><td style="border-radius:999px;background:#b4785a"><a href="${esc(url)}" style="display:inline-block;padding:12px 24px;font:600 15px/1.2 Arial,Helvetica,sans-serif;color:#ffffff;text-decoration:none;border-radius:999px">${esc(label)}</a></td></tr></table>`;
+  const button = (label, url) => { const ic = /^print/i.test(label) ? `<img src="${esc(SITE)}img/email/printer.png" width="18" height="18" alt="" style="display:inline-block;vertical-align:-4px;border:0;margin-right:9px">` : ''; return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:6px 0 18px"><tr><td style="border-radius:999px;background:#b4785a"><a href="${esc(url)}" style="display:inline-block;padding:12px 24px;font:600 15px/1.2 Arial,Helvetica,sans-serif;color:#ffffff;text-decoration:none;border-radius:999px">${ic}${esc(label)}</a></td></tr></table>`; };
   // a section like "Your stay:" or "Your treatment times:" followed by details becomes a soft panel, like the website:
   // a small heading, then label on the left and the detail in bold on the right; guests' names as sub-headings,
   // treatment times as rows with the time in bold (user 2026-11-28)
@@ -69,6 +70,7 @@
     }).join('');
   }
   function emailHtml(text, opt = {}) {
+    if (opt.site) SITE = String(opt.site).replace(/\/?$/, '/');
     const b = opt.business || {}, site = (opt.site || '').replace(/\/?$/, '/'), logo = opt.logo || site + 'img/email-logo.png';
     // guests' booking emails open with a photo of the spa (user 2026-11-27); marketing emails use their own picture (or none)
     if (!opt.image && !opt.internal && !opt.unsubscribe && opt.photo !== false) opt = { ...opt, image: site + 'img/email/pool-lounge.jpg' };
