@@ -753,7 +753,40 @@
     if (list.length) return list;
     const p = cfg.products[product] || {}; return (p.included || []).map(id => E.tr(cfg, id)).filter(Boolean);   // older saved settings
   };
+  // gift vouchers are bought by value (user 2026-11-30): typical costs, from today's prices, so buyers know how much to give.
+  // [{ id, name, sub, cost }] cheapest first; the website, the admin and the voucher emails all use this list.
+  E.voucherIdeas = cfg => {
+    const P = cfg.products || {}, on = k => P[k] && P[k].active !== false && P[k].online !== false, out = [];
+    const tr = (cfg.treatments || []).filter(t => t.active !== false && +t.price > 0 && t.sellable !== false);
+    const best = (re, min) => tr.filter(t => re.test(t.cat || '') && (!min || t.min >= min)).sort((a, b) => a.price - b.price)[0];
+    if (on('access') && +P.access.price) out.push({ id: 'access', name: P.access.name, sub: 'Four hours in the spa, for one', cost: +P.access.price });
+    const fac = best(/facial/i); if (fac) out.push({ id: 'facial', name: 'A facial', sub: `${fac.name}, ${fac.min} minutes`, cost: +fac.price });
+    const mas = best(/massage/i, 60) || best(/massage/i); if (mas) out.push({ id: 'massage', name: `A ${mas.min}-minute massage`, sub: mas.name, cost: +mas.price });
+    const hs = best(/head spa/i); if (hs) out.push({ id: 'headspa', name: 'Japanese Head Spa', sub: `${hs.name}, ${hs.min} minutes`, cost: +hs.price });
+    if (on('day') && +P.day.price) { out.push({ id: 'day1', name: P.day.name, sub: 'A half day in the spa with lunch and a treatment, for one', cost: +P.day.price });
+      out.push({ id: 'day2', name: P.day.name + ' for two', sub: 'The same, for two people', cost: 2 * P.day.price }); }
+    const br = on('break') && P.break.priceN; if (br && +br[1]) { out.push({ id: 'break1', name: 'A spa break for two', sub: 'One night, sharing a room, with the spa and lunch', cost: 2 * br[1] });
+      if (+br[2]) out.push({ id: 'break2', name: 'Two nights away for two', sub: 'A two-night spa break, sharing a room', cost: 2 * br[2] }); }
+    return out.sort((a, b) => a.cost - b.cost);
+  };
+  E.voucherRules = cfg => { const v = cfg.vouchers || {}; return { amounts: (v.amounts && v.amounts.length ? v.amounts : [50, 100, 150, 200, 300, 500]).map(Number).filter(n => n > 0).sort((a, b) => a - b),
+    min: +v.min || 25, max: +v.max || 2000, months: +v.validMonths || 12 }; };
   // 'one' = each guest chooses one of them; 'all' = every guest has all of them
+  // the gift voucher emails (user 2026-11-30): 'voucher' goes to whoever receives the gift, 'voucherReceipt' to the buyer.
+  // v = a vouchers.json record { code, value, paid, buyer, buyerEmail, recipient, email, message, design, send:'them'|'me', sendOn, method, sold, expires }
+  // returns { subject, body, design, heading, image } or null when the template is switched off
+  E.voucherMail = (cfg, key, v, site) => {
+    const tp = ((cfg.emails || {}).templates || {})[key]; if (!tp || tp.on === false) return null;
+    const money = n => '£' + (+n || 0).toLocaleString('en-GB', { minimumFractionDigits: Math.round((+n || 0) * 100) % 100 ? 2 : 0, maximumFractionDigits: 2 });
+    const all = E.voucherIdeas(cfg), fits = all.filter(i => i.cost <= (+v.value || 0)), ideas = (fits.length ? fits.slice(-5).reverse() : all.slice(0, 1)).map(i => `${i.name}: ${fits.length ? '' : 'towards '}${money(i.cost)}`);
+    const later = v.send === 'them' && v.sendOn && v.sendOn > String(v.sold || '').slice(0, 10), to = v.recipient || 'them', st = String(site || '').replace(/\/?$/, '/');
+    const vals = { name: v.recipient || 'there', from: v.buyer || '', buyerFirst: String(v.buyer || '').trim().split(/\s+/)[0] || 'there', value: money(v.value), total: money(v.paid != null ? v.paid : v.value),
+      code: v.code, expires: v.expires ? E.fdate(v.expires) : '', soldDate: v.sold ? E.fdate(String(v.sold).slice(0, 10)) : '', method: { card: 'Card', klarna: 'Klarna', 'card terminal': 'Card', cash: 'Cash', 'bank transfer': 'Bank transfer', free: 'No charge' }[v.method] || v.method || 'Card',
+      messageLine: v.message ? '\nMessage: ' + String(v.message).replace(/\s*\n\s*/g, ' ') : '', ideas: ideas.join('\n'), site: st, phone: (cfg.business || {}).phone || '',
+      deliveryLine: v.send === 'them' ? (later ? `We’ll email it to ${to} at ${v.email} on ${E.fdate(v.sendOn)}, in the morning.` : `We’ve emailed it to ${to} at ${v.email}.`) : `Here it is, ready to forward to ${to}, or print it and pop it in a card.` };
+    const fill = s => String(s || '').replace(/\{(\w+)\}/g, (m, k) => vals[k] != null ? vals[k] : m);
+    return { subject: fill(tp.subject), body: fill(tp.body).replace(/\n{3,}/g, '\n\n'), design: v.design || 'sage', ...(tp.heading ? { heading: fill(tp.heading) } : {}), ...(tp.image ? { image: tp.image } : {}) };
+  };
   E.includedPick = (cfg, product) => ((cfg.products[product] || {}).includedPick === 'all' ? 'all' : 'one');
   // is this treatment sold on its own (as an extra, or treatments only)?
   E.sellable = t => t && t.active !== false && t.sell !== false && !t.included;

@@ -95,6 +95,8 @@
     const DEMO_NAMES = { s1: 'Gemma Burke', s2: 'Georgie Parker' }; (db.cfg.staff || []).forEach(st => { if (DEMO_NAMES[st.id] && /^Therapist \d$/.test(st.name)) st.name = DEMO_NAMES[st.id]; });
     db.cfg.photos = db.cfg.photos || {}; if (!db.cfg.photos['staff:s1']) db.cfg.photos['staff:s1'] = 'img/demo-gemma.jpg';   // Gemma's profile picture (demo only)
     if (!db.tickets) db.tickets = (root.YCSeed.make().tickets || []);   // demos saved before Support existed
+    // demos saved when vouchers were sold as products get the new by-value sample vouchers (user 2026-11-30)
+    if ((db.vouchers || []).length && db.vouchers.every(v => /^v\d+$/.test(v.id) && v.product !== 'value' && !v.buyerEmail)) db.vouchers = root.YCSeed.make().vouchers;
     try { db.outbox = (db.outbox || []).filter(o => !o.sampleEmail).concat(sampleMails(db)); } catch (e) { console.warn('sample emails', e); }
     return db;
   }
@@ -146,10 +148,16 @@
     }
     const dayP = cfg.products.day || Object.values(cfg.products)[0];
     const gift = (c, k, code) => { const v = { name: c.first, code, value: gbp([100, 50, 75, 150][k % 4]), expires: E.fdate(E.addD(today, 280 - k * 20)), site };
-      push('voucher', iso(E.addD(today, -60 + k), '12:30'), c.email, v); return v; };
+      return v; };   // (sample gift voucher emails now come from the sample vouchers, below)
     const wait = (c, k) => { const d = E.addD(today, 6 + k * 4); push('waitlist', iso(E.addD(today, -1 - k), '16:45'), c.email, { first: c.first, product: dayP.name, when: E.fdate(d) + ' · Morning 09:30–13:30', guests: String(2 + (k % 3)), bookLink: site + 'book.html?date=' + d, until: E.fdate(E.addD(today, 1)) + ' 12:00' }); };
     if (show) { const c = show.customer, v = gift(c, 0, 'YC-GIFT42'); push('voucherExpiry', iso(E.addD(today, -1), '09:00'), c.email, Object.assign({}, v, { balance: gbp(40), expires: E.fdate(E.addD(today, 28)) })); wait(c, 0); }
     [...people.values()].filter((_, k) => k % 11 === 3).slice(0, 5).forEach((c, k) => { gift(c, k + 1, 'YC-' + String(4021 + k * 37)); if (k < 3) wait(c, k + 1); });
+    // each sample voucher's emails, made exactly as the real ones are (E.voucherMail): the gift to them, the receipt to the buyer
+    const vmail = (key, at, to, v) => { if (!to || at > NOW) return; const m = E.voucherMail(cfg, key, v, site); if (!m) return;
+      out.push({ id: rid(), at, done: at, by: 'Automatic', status: 'sent', type: 'email', template: key, to, subject: m.subject, body: m.body, design: m.design, voucher: v.code, sampleEmail: true }); };
+    for (const v of db.vouchers || []) { if (!v.sold) continue; const d = String(v.sold).slice(0, 10);
+      if (v.send === 'them' && (!v.sendOn || v.sendOn <= today)) vmail('voucher', iso(v.sendOn && v.sendOn > d ? v.sendOn : d, v.sendOn && v.sendOn > d ? '08:05' : '12:30'), v.email, v);
+      vmail('voucherReceipt', iso(d, '12:31'), v.buyerEmail, v); }
     db.showcaseRef = show ? show.ref : '';
     return out.sort((a, b) => (a.at < b.at ? -1 : 1));
   }

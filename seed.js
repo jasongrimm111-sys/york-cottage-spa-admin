@@ -109,9 +109,13 @@
     for (const b of bookings) customers[b.customer.email] = customers[b.customer.email] || { email: b.customer.email, first: b.customer.first, last: b.customer.last, phone: b.customer.phone, marketing: rnd() < .5, notes: '', tags: [] };
     const vouchers = [];
     for (let i = 0; i < 18; i++) {
-      const vp = pick(cfg.vouchers.products), sold = E.addD(today, -Math.floor(rnd() * 300)), used = rnd() < .45;
-      vouchers.push({ id: 'v' + i, code: 'YCV-' + Math.floor(rnd() * 36 ** 6).toString(36).toUpperCase().padStart(6, '0'), product: vp.id, name: vp.name, paid: vp.price, value: vp.value, balance: used ? (rnd() < .3 ? Math.round(vp.value * .3) : 0) : vp.value,
-        buyer: pick(FIRST) + ' ' + pick(LAST), recipient: pick(FIRST), sold, expires: E.addD(sold, 365), status: 'active', uses: used ? [{ at: E.addD(sold, 60), amount: vp.value, ref: 'YC-SAMPLE' }] : [] });
+      // bought by value (user 2026-11-30), with a message and a design; the first was bought to arrive on a date still to come
+      const val = pick([50, 75, 100, 100, 150, 200, 300]), sold = i === 0 ? E.addD(today, -2) : E.addD(today, -Math.floor(rnd() * 300)), used = i > 0 && rnd() < .45;
+      const bf = pick(FIRST), bl = pick(LAST), rf = pick(FIRST), rl = pick(LAST), send = i === 0 || rnd() < .7 ? 'them' : 'me', buyerEmail = `${bf}.${bl}`.toLowerCase() + '@example.com';
+      vouchers.push({ id: 'v' + i, code: 'YCV-' + Math.floor(rnd() * 36 ** 6).toString(36).toUpperCase().padStart(6, '0'), product: 'value', name: `£${val} gift voucher`, paid: val, value: val, balance: used ? (rnd() < .3 ? Math.round(val * .3) : 0) : val,
+        buyer: bf + ' ' + bl, buyerEmail, recipient: rf, email: send === 'them' ? `${rf}.${rl}`.toLowerCase() + '@example.com' : buyerEmail, send, sendOn: i === 0 ? E.addD(today, 12) : '', design: pick(['sage', 'clay', 'linen', 'winter']),
+        message: pick(['Happy birthday! Treat yourself to some time to relax.', 'Merry Christmas! Something to look forward to in the new year.', 'A little thank you, for everything.', 'Happy anniversary. Here’s to some time together.', '']),
+        method: rnd() < .8 ? 'card' : 'card terminal', sold, expires: E.addD(sold, 365), status: 'active', uses: used ? [{ at: E.addD(sold, 60), amount: val, ref: 'YC-SAMPLE' }] : [] });
     }
     const waitlist = [
       { id: 'w1', at: new Date().toISOString(), product: 'day', date: E.addD(today, 4), guests: 2, name: 'Sample: Rachel Fox', email: 'rachel.fox@example.com', phone: '07700 900111', note: 'Any session', status: 'waiting' },
