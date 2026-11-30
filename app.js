@@ -334,6 +334,7 @@
     const all = [...v.querySelectorAll('button')].filter(isSaveBtn); return all.length === 1 ? all[0] : null; };
   const selOf = b => b.id ? '#' + b.id : null;
   const mark = e => { const t = e.target; if (!t || !t.closest || t.closest('.ov') || isSaveBtn(t)) return; if (t.closest('button') && !t.closest('.chips[data-k]')) return;   // only chips that are form fields
+    if (!t.closest('[data-k]')) return;   // only real form fields count as changes: not section menus, search boxes or filters (user 2026-11-30)
     const b = saveBtnFor(t); if (b) A.unsaved = { hash: location.hash, sel: selOf(b), text: (b.textContent || '').trim() }; };
   document.addEventListener('input', mark, true); document.addEventListener('change', mark, true);
   document.addEventListener('click', e => { if (e.target.closest && e.target.closest('.chip')) mark(e); }, true);

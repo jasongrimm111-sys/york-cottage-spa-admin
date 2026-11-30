@@ -1539,3 +1539,9 @@ button:has(> .cflag){position:relative;overflow:visible}
 .ml-call{display:block;margin-top:4px;padding:6px 10px;border-radius:8px;background:#fdf3e3;color:#7a4b12;font-size:12.5px}
 .ml-call a{color:inherit;font-weight:700}
 .ml-fail .ml-fix{display:inline;font-weight:700;color:var(--ink)}
+/* tab bars scroll sideways only: no up-and-down wobble when swiping, no scrollbar showing (user 2026-11-30).
+   The underline is drawn inside the bar, so nothing hangs below it and there's nothing to scroll vertically. */
+.tabs{overflow-x:auto;overflow-y:hidden;border-bottom:0;box-shadow:inset 0 -1px 0 var(--line);touch-action:pan-x;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{margin-bottom:0;flex:none}
+.gtabs{overflow-y:hidden;touch-action:pan-x;scrollbar-width:none}.gtabs::-webkit-scrollbar{display:none}
