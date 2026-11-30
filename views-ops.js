@@ -490,7 +490,7 @@
   };
   A.refundDialog = async b => {
     const paid = E.paid(b), stripe = (b.payments || []).some(p => E.ONLINE_PAY.includes(p.method));
-    const r = await A.modal({ title: 'Refund', body: `<p class="muted">${gbp(paid)} paid on ${b.ref}.</p><div class="row r2">${A.f.money('amount', 'Refund amount', Math.max(0, -due(b)) || paid)}${A.f.sel('method', 'Refund to', stripe ? 'card' : 'card terminal', [['card', 'Original card / Klarna (Stripe)'], ['card terminal', 'Card machine'], ['cash', 'Cash'], ['bank transfer', 'Bank transfer'], ['voucher', 'Gift voucher credit']])}</div>${A.f.text('note', 'Reason', '')}`,
+    const r = await A.modal({ title: 'Refund', body: `<p class="muted">${gbp(paid)} paid on ${b.ref}.</p><div class="row r2">${A.f.money('amount', 'Refund amount', Math.max(0, -due(b)) || paid)}${A.f.sel('method', 'Refund to', stripe ? 'card' : 'card terminal', [['card', 'Back to how they paid (card, Apple Pay, Google Pay, PayPal or Klarna)'], ['card terminal', 'Card machine'], ['cash', 'Cash'], ['bank transfer', 'Bank transfer'], ['voucher', 'Gift voucher credit']])}</div>${A.f.text('note', 'Reason', '')}`,
       ok: 'Refund', danger: true, onOk: m => { const v = A.read(m); if (!(v.amount > 0)) throw new Error('Enter an amount'); if (v.amount > paid + 0.001) throw new Error(`You can refund up to ${gbp(paid)}`); return v; } });
     if (!r) return; A.doRefund(b, r.amount, r.method, r.note); A.toast('Refund recorded'); A.refresh();
   };
@@ -505,7 +505,7 @@
   A.cancelDialog = async b => {
     const cfg = A.cfg(), t = E.cancelTerms(cfg, b);
     const r = await A.modal({ title: 'Cancel this booking?', body: `<div class="note">${esc(t.text)}. Under the terms: refund <b>${gbp(t.refund, 2)}</b>, keep ${gbp(t.keep, 2)}.</div>
-      <div class="row r2">${A.f.money('refund', 'Refund now', t.refund, { hint: `Paid so far: ${gbp(E.paid(b), 2)}` })}${A.f.sel('method', 'Refund to', 'card', [['card', 'Original card / Klarna (Stripe)'], ['card terminal', 'Card machine'], ['cash', 'Cash'], ['bank transfer', 'Bank transfer'], ['voucher', 'Gift voucher credit']])}</div>
+      <div class="row r2">${A.f.money('refund', 'Refund now', t.refund, { hint: `Paid so far: ${gbp(E.paid(b), 2)}` })}${A.f.sel('method', 'Refund to', 'card', [['card', 'Back to how they paid (card, Apple Pay, Google Pay, PayPal or Klarna)'], ['card terminal', 'Card machine'], ['cash', 'Cash'], ['bank transfer', 'Bank transfer'], ['voucher', 'Gift voucher credit']])}</div>
       ${A.f.sel('reason', 'Reason', 'Guest cancelled', ['Guest cancelled', 'Illness', 'Moved to another date', 'No-show', 'Spa closed', 'Duplicate booking', 'Other'])}
       ${b.customer && b.customer.email ? `${A.f.chk('email', 'Email the guest that it’s cancelled', true)}${A.f.area('message', 'Message to the guest (goes in the email with the reason)', '', { rows: 3, ph: 'e.g. We’re so sorry to hear you’re unwell. We’d love to see you another time, just reply to this email to rebook.' })}` : ''}`, ok: 'Cancel booking', cancel: 'Keep it', danger: true,
       onOk: m => { const v = A.read(m); if (v.refund > E.paid(b) + 0.001) throw new Error(`You can refund up to ${gbp(E.paid(b), 2)}`); return v; } });
