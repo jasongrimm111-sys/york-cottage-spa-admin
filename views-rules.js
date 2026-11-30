@@ -19,6 +19,9 @@
     const prods = Object.entries(cfg.products).filter(([, p]) => p.active !== false);
     const tr = id => (cfg.treatments.find(t => t.id === id) || {}).name || id;
     const out = [];
+    // the days a session is really open: its own days, less the ones kept for whole-house weekends
+    const toM = x => +x.slice(0, 2) * 60 + +x.slice(3), sesDays = s => (s.days || [0, 1, 2, 3, 4, 5, 6]).filter(d => { const hr = E.houseReserved(cfg, E.addD('2027-01-03', d)), ch = (cfg.spa || {}).changeover || 0; return !(hr && toM(s.start) < hr[1] + ch && hr[0] < toM(s.end) + ch); });
+    const kept = E.houseReservedText(cfg);
 
     // ---- at a glance ----
     out.push(card('glance', 'The big rules', 'What the booking system always makes sure of, on the website and in the admin.', [
@@ -29,6 +32,7 @@
       'Treatments are planned at the <b>earliest free time</b>. Guests are put side by side only if that delays them by 30 minutes or less.',
       `Treatments can start on the ${(r.slotStep || 30) === 60 ? 'hour' : (r.slotStep || 30) === 30 ? 'hour and half hour' : `${r.slotStep}-minute marks`}, or <b>back to back</b>, as soon as a therapist and room are free again (to the nearest 5 minutes).`,
       '<b>Treatments only</b> can still be booked while the spa is booked “just for” a group, but never during the hours a whole-house stay has the spa.',
+      kept ? `<b>Weekends are kept for the whole house</b>: spa days, Spa Access and treatments only can’t be booked ${esc(kept)}, whether or not the house has sold, so one small booking can’t stop a whole-house weekend.` : '',
       'On a <b>whole-house check-in day</b>, morning sessions and treatments only can still be booked (before the house has the spa); on its <b>check-out day</b>, afternoon and evening sessions and treatments only can. Days in between are the house’s alone. <b>Groups</b> can’t be on any day of a whole-house stay.',
       'No therapist is booked over their hours, breaks, time off, food duty, or daily hands-on limit.'
     ]));
@@ -38,7 +42,7 @@
       <p class="muted rl-intro">The opening hours are when the house is open to day visitors, with the spa and treatments inside them. Treatments start between the first and last start times and must be finished by the finish time. Treatments only have their own days and times inside those. Guests staying overnight are in the house all night.</p>
       ${grid(['Day', 'House and spa open', 'Treatments start', 'Treatments finished by', 'Treatments only'], ORDER.map(d => { const o = cfg.hours[d], h = th[d], tp = ((cfg.products.treat || {}).dayHours || {})[d], t = { first: '10:00', last: '21:00', ...(tt.default || {}), ...(tt[d] || {}) };
         const tOff = !o || (h && h.on === false);
-        return [`<b>${DAY[d]}</b>`, o ? `${o.start}–${o.end}` : '<span class="muted">Closed</span>', !o ? '—' : tOff ? '<span class="rl-off">Off</span>' : `${h && h.from > t.first ? h.from : t.first} to ${t.last}`, tOff ? '—' : h ? h.to : o.end, !o || !cfg.products.treat ? '—' : tp && tp.on === false ? '<span class="rl-off">Off</span>' : tp ? `${tp.from}–${tp.to}` : 'As treatments']; }))}
+        return [`<b>${DAY[d]}</b>`, o ? `${o.start}–${o.end}` : '<span class="muted">Closed</span>', !o ? '—' : tOff ? '<span class="rl-off">Off</span>' : `${h && h.from > t.first ? h.from : t.first} to ${t.last}`, tOff ? '—' : h ? h.to : o.end, (() => { if (!o || !cfg.products.treat) return '—'; if (tp && tp.on === false) return '<span class="rl-off">Off</span>'; const hr = E.houseReserved(cfg, E.addD('2027-01-03', d)), T = x => +x.slice(0, 2) * 60 + +x.slice(3); if (hr && hr[0] <= T(o.start) && hr[1] >= T(o.end)) return 'Kept for the house'; const x = hr && hr[0] <= 0 ? `from ${E.HM ? E.HM(hr[1]) : String(Math.floor(hr[1] / 60)).padStart(2, '0') + ':' + String(hr[1] % 60).padStart(2, '0')}` : hr ? `until ${String(Math.floor(hr[0] / 60)).padStart(2, '0')}:${String(hr[0] % 60).padStart(2, '0')}` : ''; return tp ? `${tp.from}–${tp.to}${x ? ', ' + x : ''}` : 'As treatments' + (x ? ', ' + x : ''); })()]; }))}
       <p class="small muted">Stays: ${prods.filter(([, p]) => (p.kind === 'stay' || p.kind === 'house') && (p.times || {}).default).map(([, p]) => `${esc(p.name)} check-in ${esc(p.times.default.checkIn)}, check-out ${esc(p.times.default.checkOut)}`).join('; ')}.</p>
       <p class="rl-links">${link('#/spa/times', 'Treatment hours and treatments only')} ${link('#/spa/closures', 'Closures')}</p>
       ${(cfg.closures || []).length ? `<p class="small muted">${cfg.closures.length} closure${cfg.closures.length > 1 ? 's' : ''} set. A closure can shut the whole house, or just the spa, the bedrooms, treatments or one bedroom.</p>` : ''}</section>`);
@@ -48,7 +52,7 @@
       const price = p.priceN ? Object.entries(p.priceN).map(([n, v]) => `${gbp(v)} pp for ${n} night${n > 1 ? 's' : ''}`).join(', ') : p.kind === 'treat' ? 'Treatments at their own prices' : p.kind === 'house' ? `${gbp(p.night || 0)} a night${p.nightOther != null ? `, extra nights ${gbp(p.nightOther)}` : ''} (can vary by date)` : p.price ? `${gbp(p.price)} ${p.perPerson === false ? 'per booking' : 'per person'}` : 'Price on request';
       const g = `${p.min || 1}–${p.max || '?'} guests${p.minByDay ? ' (' + Object.entries(p.minByDay).map(([d, n]) => `${n}+ on ${DAY[d]}s`).join(', ') + ')' : ''}`;
       const ses = (cfg.sessions || []).filter(s => s.product === k && s.active !== false);
-      const when = ses.length ? ses.map(s => `${esc(s.name)} ${s.start}–${s.end} (${days(s.days || [0, 1, 2, 3, 4, 5, 6])})`).join('<br>') : p.nights ? `${p.nights.map(n => n + ' night' + (n > 1 ? 's' : '')).join(' or ')}${p.arriveDays ? '; arrive ' + Object.entries(p.arriveDays).map(([n, ds]) => (p.nights.length > 1 ? n + '-night: ' : '') + days(ds)).join('; ') : ''}` : p.kind === 'house' ? `${p.minN || 2}–${p.maxN || 30} nights` : p.kind === 'treat' ? 'Any start time in treatments-only hours' : '—';
+      const when = ses.length ? ses.map(s => `${esc(s.name)} ${s.start}–${s.end} (${days(sesDays(s))})`).join('<br>') : p.nights ? `${p.nights.map(n => n + ' night' + (n > 1 ? 's' : '')).join(' or ')}${p.arriveDays ? '; arrive ' + Object.entries(p.arriveDays).map(([n, ds]) => (p.nights.length > 1 ? n + '-night: ' : '') + days(ds)).join('; ') : ''}` : p.kind === 'house' ? `${p.minN || 2}–${p.maxN || 30} nights` : p.kind === 'treat' ? 'Any start time in treatments-only hours' : '—';
       const inc = E.includedFor(cfg, k); const incTxt = inc.length ? (E.includedPick(cfg, k) === 'all' ? inc.map(t => esc(t.name)).join(' + ') : 'One of: ' + inc.map(t => esc(t.name)).join(', ')) : '—';
       const pay = p.pay ? (p.pay.deposit >= 100 ? 'Paid in full' : `${p.pay.deposit}% deposit`) : '—';
       const rs = ((p.cancel || {}).rules || []).slice().sort((x, y) => y.minDays - x.minDays);
@@ -173,8 +177,40 @@
     out.push(card('online', 'Booking online', '', [
       `Online bookings can be made up to <b>${r.bookAheadDays} days</b> ahead, from <b>${window.YCEngine.earliestText(r.minNoticeHours)}</b> onwards (any time of day).`,
       `Times are held for <b>${r.holdMinutes || 30} minutes</b> while a guest pays.`,
-      'Staff booking in the admin follow the same rules, and can see times guests are paying for as taken.'
+      'Staff booking in the admin follow the same rules, and can see times guests are paying for as taken. They can override a full or kept session for a spa day.'
     ], '#/settings/rules'));
+
+    // ---- ways to pay, splitting the bill, refunds ----
+    { const P = cfg.payments || {}, M = P.methods || {}, S = P.split || {}, hrs = +S.payWithinHours || 48, on = k => k === 'card' || M[k] !== false, L = ['card', 'applepay', 'googlepay', 'bank', 'paypal', 'paypal3', 'klarna'];
+      out.push(card('pay', 'Paying, splitting the bill and refunds', '', [
+        `Guests can pay by <b>${L.filter(on).map(k => esc(E.payName(k))).join(', ')}</b>${L.some(k => !on(k)) ? `. Switched off: ${L.filter(k => !on(k)).map(k => esc(E.payName(k))).join(', ')}` : ''}. The same on bookings, payment links and gift vouchers. Card asks for the country and postcode only.`,
+        'Discount codes and gift vouchers go in on the payment step, which shows the price, what comes off and <b>exactly what’s paid today</b> before paying. Only one discount per booking (a code, the head spa offer or the group discount, whichever saves most); a gift voucher can be used as well.',
+        S.on === false ? 'Splitting the bill is switched off.' : `<b>Split the bill</b> is offered for ${S.minGuests || 2} or more guests, when the visit is more than ${hrs} hours away. The lead guest pays their share and the booking is confirmed; everyone else gets their own payment link.`,
+        S.on === false ? '' : 'Each guest pays for <b>their own treatments</b> and an equal part of the rest. Deposits, discounts and gift vouchers are shared out in the same proportions.',
+        S.on === false ? '' : `A share not paid within ${hrs} hours shows as overdue, and the lead guest is emailed once with a link for what’s left. The booking stays confirmed. Staff can send a guest’s link again or mark a share paid.`,
+        'The whole-house <b>damage hold is never split</b>: it’s on the lead guest’s card only. A whole-house balance is paid by the lead guest too.',
+        'Refunds go back to <b>however the guest paid</b>. On pay-in-3, a refund comes off the payments still to come first.'
+      ], '#/settings/connect')); }
+
+    // ---- gift vouchers ----
+    { const V = E.voucherRules(cfg), DB = A.DB ? A.DB() : {};
+      out.push(card('gift', 'Gift vouchers', '', [
+        `Bought <b>by value</b>: ${V.amounts.map(gbp).join(', ')}, or any amount from ${gbp(V.min)} to ${gbp(V.max)}. Buyers are shown what each amount could cover, from today’s prices.`,
+        `Valid for <b>${V.months} months</b> and spent over more than one visit until they run out. No refunds and no cash value.`,
+        'Emailed to the recipient straight away or on the morning of a chosen day, or to the buyer to pass on. The buyer always gets a receipt with a copy of the voucher.',
+        'The recipient’s email has a print-friendly version, and so does the buyer’s when it’s sent to them.',
+        `Used online with the code on the payment step (one voucher per online booking), or by quoting it. It pays today’s amount first, then any balance; what’s left stays on it. Anyone with money left is reminded ${(cfg.emails || {}).voucherExpiryDays || 30} days before it expires.`
+      ], '#/vouchers/products')); }
+
+    // ---- emails ----
+    { const em = cfg.emails || {}, T = em.templates || {}, on = k => T[k] && T[k].on !== false;
+      out.push(card('emails', 'Emails to guests', 'Sent automatically. Every one is in the Email log, with whether it arrived and was opened.', [
+        on('confirm') ? 'A <b>confirmation</b> straight after booking, with a link to manage the booking.' : '',
+        on('preArrival') ? `<b>Before the visit</b>: ${em.preArrivalDays || 3} days before.` : '', on('dayOf') ? '<b>On the day</b>: that morning.' : '',
+        on('balance') ? `<b>Balance reminder</b>: ${em.balanceReminderDays || 7} days before a whole-house balance is due.` : '', on('review') ? `<b>Review request</b>: ${em.reviewDays || 2} days after.` : '',
+        'An email that <b>bounces or fails</b> is flagged in the Email log and on the owner’s dashboard, with the likely reason and a way to fix the address and send it again. If an address keeps being rejected, it suggests calling the guest.',
+        'Consultation forms are encrypted: only signed-in York Cottage staff can read the answers.'
+      ], '#/emails/auto')); }
 
     // ---- booking sites (Beds24) ----
     { const C = ((cfg.channels || {}).beds24) || {}, types = E.channelTypes ? E.channelTypes(cfg, C) : [], pr = C.prices || {}, hr = E.channelHouseRule ? E.channelHouseRule(cfg, C) : { must: [5, 6], minN: 2 };
@@ -185,7 +221,7 @@
       out.push(card('sites', 'Booking sites (Booking.com and others)', `Sold through Beds24, a channel manager that passes our availability and prices to Booking.com, Expedia, Airbnb and the other sites, and sends their bookings back. Now: <b>${C.on ? (C.test === false ? 'on, live' : 'on, in test mode (nothing sent to Beds24)') : 'switched off'}</b>.`, [
         `The sites see <b>room types</b>, not single bedrooms: ${types.map(t => `${esc(t.name)} (${t.block ? 'all ' + t.rooms.length + ' bedrooms together' : t.rooms.length})`).join(', ')}, and the Whole House & Spa. A booking for a type is given a free bedroom of that type.`,
         'The main house and the Annex are sold whole only when <b>every bedroom in them is free</b>; one booked bedroom closes them.',
-        `Bedrooms are sold on spa break nights only (${nights.join() === '1,2,3,4,0' ? 'Sunday to Thursday' : days(nights)}), for 2 sharing, with the spa break’s spa time, lunch and included treatment. Friday and Saturday are whole house only.`,
+        `Bedrooms are sold on spa break nights only (${nights.join() === '1,2,3,4,0' ? 'Sunday to Thursday' : days(nights)}), for 2 sharing, with the spa break’s spa times. <b>Lunch and a treatment aren’t included</b> on booking-site stays. Friday and Saturday are whole house only.`,
         `The whole house must include <b>${hr.must.length ? hr.must.map(d => DAY[d]).join(' and ') + ' night' + (hr.must.length > 1 ? 's' : '') : 'no set nights'}</b>, at least <b>${hr.minN} nights</b>: sent as a minimum stay for each arrival day (for example arrive Monday 6+ nights, Friday 2+).`,
         `Prices: each night is the <b>website price</b> unless a different price is set in the Prices tab, by room type, day of the week and how soon the night starts (within 24 hours, 24–48, 48–96, or more). ${set.length ? 'Prices set for: ' + set.map(esc).join(', ') + '.' : 'No prices set yet: all at the website price.'}`,
         `Longer stays: ${disc.length ? disc.map(([n, p]) => `${esc(n)} ${p}% off each night after the first`).join('; ') : 'no additional-night discount (every night the same price)'}, for stays of 2 to 5 nights.`,
@@ -193,12 +229,12 @@
         `Earliest night sold: <b>${E.earliestText((C.noticeHours != null && C.noticeHours !== '') ? C.noticeHours : r.minNoticeHours)}</b>${C.noticeHours != null && C.noticeHours !== '' ? '' : ' (the same as the website)'}, up to ${C.daysAhead || 365} days ahead.`,
         'Nights close for anything that would stop the website selling them: bookings from anywhere, closures (the whole house, bedrooms, the spa, treatments or one bedroom), and spa bookings during the whole house’s own times.',
         'Availability and prices are sent every hour, and straight away after a booking changes. In Beds24, room dependencies close the other listings the moment a booking lands.',
-        `Bookings come in marked with the site they were made on. Spa break guests are emailed a welcome with a link to <b>choose their included treatments</b>; whole-house guests can ask for treatments. ${C.paidBy === 'us' ? 'We take the payment.' : 'The site collects the payment.'}`,
+        `Bookings come in marked with the site they were made on. Guests are emailed a welcome with a link to add treatments to their stay (paid for separately), for spa breaks and the whole house; the team arranges the times. ${C.paidBy === 'us' ? 'We take the payment.' : 'The site collects the payment.'}`,
         'Cancelling or moving a booking-site booking is done on that site, which handles any refund; ours updates by itself and the guest gets our cancellation email too. Staff are reminded of this before cancelling or moving one in the admin.',
         'A booking for room types that overlap (for example the main house plus a King room) or with no free bedroom of its type comes in with a warning for staff to sort out with the guest.'
       ], '#/channels/settings')); }
 
-    const toc = [['glance', 'The big rules'], ['hours', 'Hours'], ['types', 'Booking types'], ['prices', 'Prices'], ['treat', 'Treatments'], ['plan', 'Planning'], ['cover', 'Staff cover'], ['breaks', 'Breaks'], ['food', 'Food'], ['cap', 'Capacity'], ['staff', 'Staff'], ['online', 'Online'], ['sites', 'Booking sites']];
+    const toc = [['glance', 'The big rules'], ['hours', 'Hours'], ['types', 'Booking types'], ['prices', 'Prices'], ['treat', 'Treatments'], ['plan', 'Planning'], ['cover', 'Staff cover'], ['breaks', 'Breaks'], ['food', 'Food'], ['cap', 'Capacity'], ['staff', 'Staff'], ['online', 'Online'], ['pay', 'Paying'], ['gift', 'Gift vouchers'], ['emails', 'Emails'], ['sites', 'Booking sites']];
     return { html: `<div class="vh"><div><div class="eyebrow">Set-up</div><h1>Rules</h1><p>Everything the booking system follows, worked out from your current settings.</p></div></div>
       <nav class="rl-toc">${toc.map(([id, t]) => `<a href="#rl-${id}" data-rl="${id}">${t}</a>`).join('')}</nav>${out.join('')}`,
       wire: el => el.querySelectorAll('[data-rl]').forEach(a => a.onclick = e => { e.preventDefault(); const t = el.querySelector('#rl-' + a.dataset.rl); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); }) };
