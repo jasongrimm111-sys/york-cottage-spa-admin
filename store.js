@@ -158,6 +158,16 @@
     for (const v of db.vouchers || []) { if (!v.sold) continue; const d = String(v.sold).slice(0, 10);
       if (v.send === 'them' && (!v.sendOn || v.sendOn <= today)) vmail('voucher', iso(v.sendOn && v.sendOn > d ? v.sendOn : d, v.sendOn && v.sendOn > d ? '08:05' : '12:30'), v.email, v);
       vmail('voucherReceipt', iso(d, '12:31'), v.buyerEmail, v); }
+    // sample texts (2026-12-01): the booking emails' matching texts, for guests with a mobile number (demo only)
+    { const ST = ((cfg.sms || {}).templates) || {}, byId = new Map(bks.map(b => [b.id, b])), texts = [], sender = (cfg.sms || {}).sender || 'YorkCottage';
+      const ph = p => { let x = String(p || '').replace(/[^\d+]/g, ''); if (x.startsWith('07')) x = '+44' + x.slice(1); return /^\+\d{10,15}$/.test(x) ? x : ''; };
+      out.forEach(o => { const b = byId.get(o.bookingId); if (!b || !ST[o.template] || o.type !== 'email') return; const to = ph((b.customer || {}).phone), k = bks.indexOf(b); if (!to || !(b === show || k % 3 === 0)) return;
+        const r = valsFor(b); if (!r) return; const v = Object.assign({}, r.v, { consultLine: 'Please fill in your health form first. ', arrive: 'Please arrive 15 minutes early. ', phone: (cfg.business || {}).phone || '' });
+        const body = String(ST[o.template]).replace(/\{(\w+)\}/g, (m, key) => v[key] != null ? v[key] : '');
+        const at = new Date(new Date(o.at).getTime() + 40000).toISOString();
+        texts.push({ id: rid(), at, done: at, by: 'Automatic', status: 'sent', type: 'sms', template: o.template, to, from: sender, body, bookingId: b.id, ref: b.ref, sampleEmail: true, event: 'delivered', events: ['delivered'] }); });
+      if (texts.length > 4) { const x = texts[texts.length - 3]; x.event = 'undelivered'; x.events = ['undelivered']; x.error = 'Twilio error 30003 (the phone was switched off or out of signal)'; }
+      out.push(...texts); }
     // delivered / opened / a few bounced, as Resend would report them (demo only)
     out.forEach((o, i) => { if (o.type === 'sms') return; const h = ((i + 7) * 2654435761 >>> 0) % 200; o.event = h < 2 ? 'bounced' : h < 104 ? 'opened' : h < 120 ? 'clicked' : 'delivered';
       o.events = o.event === 'bounced' ? ['bounced'] : o.event === 'delivered' ? ['delivered'] : ['delivered', o.event === 'clicked' ? 'opened' : null, o.event].filter(Boolean); });
