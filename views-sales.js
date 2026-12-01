@@ -488,7 +488,7 @@
         <li><b>The branding</b>York Cottage Spa keeps all rights to its own branding: its name, logo, photos and wording.</li></ul></div>`; }
     if (tab === 'log') { const list = A.DB().audit.slice().reverse().slice(0, 3000); body = `<div class="card flush"><table class="tbl"><thead><tr><th>When</th><th>Who</th><th>What</th></tr></thead><tbody>${list.map(a => `<tr><td class="small">${ft(a.at)}</td><td>${esc(a.by)}</td><td>${esc(a.what)}</td></tr>`).join('')}</tbody></table></div>`; }
     // a list down the side instead of a row of tabs that scrolls sideways (user, 2026-11-26); on phones the list wraps
-    const GROUPS = [['Your spa', ['business', 'rules', 'breaks', 'consult']], ['People', ['users', 'roles']], ['System', ['connect', 'data', 'log', 'grimmitt']]];
+    const GROUPS = [['Your spa', ['business', 'rules', 'breaks', 'consult', 'chat']], ['People', ['users', 'roles']], ['System', ['connect', 'data', 'log', 'grimmitt']]];
     const side = `<nav class="set-nav" aria-label="Settings">${GROUPS.map(([h, ks]) => { const its = allTabs.filter(([k]) => ks.includes(k)); return its.length ? `<div class="set-h">${h}</div>` + its.map(([k, t]) => `<a href="#/settings/${k}" class="${k === tab ? 'on' : ''}">${t}</a>`).join('') : ''; }).join('')}</nav>`;
     // phones: one dropdown instead of rows of buttons
     const pick = `<label class="set-pick"><span class="small muted">Section</span><select class="inp" onchange="location.hash='#/settings/'+this.value">${allTabs.map(([k, t]) => `<option value="${k}" ${k === tab ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`;
