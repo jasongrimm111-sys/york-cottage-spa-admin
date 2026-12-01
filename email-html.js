@@ -97,7 +97,7 @@
 </body></html>`;
   }
   // the pictures booking emails can open with (website img/email/), and a template's look: its picture (none = no picture) and heading
-  const PICS = [['pool-lounge.jpg', 'Pool lounge'], ['pool.jpg', 'Pool'], ['spa-hall.jpg', 'Spa hall'], ['loungers.jpg', 'Loungers'], ['relax.jpg', 'Relaxing'], ['house.jpg', 'The house'], ['garden.jpg', 'Garden'], ['bedroom.jpg', 'Bedroom'], ['grazing.jpg', 'Grazing board'], ['afternoon-tea.jpg', 'Afternoon tea']];
+  const PICS = [['pool-lounge.jpg', 'Spa lounge'], ['pool.jpg', 'Jacuzzi'], ['spa-hall.jpg', 'Spa hall'], ['loungers.jpg', 'Loungers'], ['relax.jpg', 'Relaxing'], ['house.jpg', 'The house'], ['garden.jpg', 'Garden'], ['bedroom.jpg', 'Bedroom'], ['grazing.jpg', 'Grazing board'], ['afternoon-tea.jpg', 'Afternoon tea']];
   function templateLook(tp, site) { tp = tp || {}; const base = String(site || '').replace(/\/?$/, '/');
     if (tp.image === 'none') return { photo: false, ...(tp.heading ? { heading: tp.heading } : {}) };
     return { ...(tp.image ? { image: base + 'img/email/' + tp.image } : {}), ...(tp.heading ? { heading: tp.heading } : {}) }; }

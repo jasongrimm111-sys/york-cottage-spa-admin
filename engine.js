@@ -302,7 +302,7 @@
       if ((b.nights || 1) > 1 && mid) out.push({ label: 'Spa on other days', text: mid[0] + '–' + mid[1] });
       out.push(sun && (b.nights || 1) === 1 ? { label: 'Grazing board', text: 'From ' + t.food } : { label: 'Lunch', text: sun ? 'Each day from Monday, 13:00' : 'Each day, 13:00' });
       out.push({ label: 'Dinner', text: 'Use of the kitchen' }); }
-    else if (t.spa) out.push({ label: p.kind === 'house' ? 'Spa pool & hot tub' : 'Spa', text: t.spa[0] + '–' + t.spa[1] });
+    else if (t.spa) out.push({ label: p.kind === 'house' ? 'Jacuzzi' : 'Spa', text: t.spa[0] + '–' + t.spa[1] });
     // rooms: who is in which, and which building (only when rooms were chosen)
     const gl = b.guestList || [], nm = i => (names && names[i]) || (gl[i] || {}).name || ('Guest ' + (i + 1));
     const byRoom = {}; gl.forEach((g, i) => { if (g && g.room) (byRoom[g.room] = byRoom[g.room] || []).push(nm(i)); });

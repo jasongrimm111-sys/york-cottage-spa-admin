@@ -53,7 +53,7 @@
           <div class="ga-b"><div class="small muted">${esc(p.alt || 'No description')}</div>
             <div class="ga-tags">${(p.tags || []).map(t => `<span class="badge">${esc(t)}</span>`).join('') || '<span class="small muted">No tags</span>'}</div>
             <div class="ga-acts"><button class="btn sm" data-ge="${p.id}">Edit</button>${tagF ? '' : `<button class="icon-btn" data-gm="${p.id}" data-d="-1" aria-label="Earlier">↑</button><button class="icon-btn" data-gm="${p.id}" data-d="1" aria-label="Later">↓</button>`}</div></div></div>`).join('') || '<div class="empty"><b>No pictures</b>Upload some with Upload pictures.</div>'}</div>
-      <p class="small muted" style="margin-top:12px">Pictures are resized automatically. Tags (for example <i>pool</i>, <i>treatments</i>, <i>christmas</i>) help you find pictures when you’re writing an email. Switch off “Show on the website” to keep a picture for emails only.</p>`,
+      <p class="small muted" style="margin-top:12px">Pictures are resized automatically. Tags (for example <i>jacuzzi</i>, <i>treatments</i>, <i>christmas</i>) help you find pictures when you’re writing an email. Switch off “Show on the website” to keep a picture for emails only.</p>`,
       wire: el => {
         $('#gUp', el).onclick = async () => { const n = await A.pickAndUpload(tagF ? { tags: [tagF] } : {}); if (n.length) A.refresh(); };
         $$('[data-tf]', el).forEach(b => b.onclick = () => { tagF = b.dataset.tf; A.refresh(); });
@@ -75,8 +75,8 @@
     const p = lib().find(x => x.id === id); if (!p) return;
     const r = await A.modal({ title: 'Edit picture', size: 'wide', foot: '<button class="btn ghost danger" data-del style="margin-right:auto">Delete</button>',
       body: `<div class="grid g2" style="align-items:start"><img src="${esc(p.src)}" alt="" style="width:100%;border-radius:12px">
-        <div>${A.f.text('alt', 'Description (read out by screen readers; helps Google too)', p.alt, { ph: 'e.g. The indoor pool with garden views' })}<div style="height:10px"></div>
-          ${A.f.text('tags', 'Tags, separated by commas', (p.tags || []).join(', '), { ph: 'e.g. pool, winter, offers' })}
+        <div>${A.f.text('alt', 'Description (read out by screen readers; helps Google too)', p.alt, { ph: 'e.g. The jacuzzi with garden views' })}<div style="height:10px"></div>
+          ${A.f.text('tags', 'Tags, separated by commas', (p.tags || []).join(', '), { ph: 'e.g. jacuzzi, winter, offers' })}
           ${A.picTags().length ? `<div class="small muted" style="margin-top:6px">Used so far: ${A.picTags().map(t => `<button type="button" class="chip sm" data-addtag="${esc(t)}">${esc(t)}</button>`).join(' ')}</div>` : ''}<div style="height:12px"></div>
           ${A.f.sw('show', 'Show on the website’s gallery page', !p.hidden)}</div></div>`,
       onOpen: (m, close) => {
