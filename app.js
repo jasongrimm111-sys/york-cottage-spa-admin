@@ -97,6 +97,7 @@
     left: I('<path d="m15 18-6-6 6-6"/>'), right: I('<path d="m9 18 6-6-6-6"/>'), print: I('<path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="7"/>'),
     search: I('<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>'), menu: I('<path d="M4 6h16M4 12h16M4 18h16"/>'), dl: I('<path d="M12 3v12m0 0-4-4m4 4 4-4M4 21h16"/>'),
     copy: I('<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>'), trash: I('<path d="M3 6h18M8 6V4h8v2M6 6l1 15h10l1-15"/>'), check: I('<path d="m5 12 5 5L20 7"/>'),
+    chat: I('<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z"/>'),
     log: I('<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>')
   };
 
@@ -188,7 +189,7 @@
     ['Run The Day', [['today', 'Day View', 'today'], ['calendar', 'Calendars', 'cal'], ['consults', 'Consultation Forms', 'log'], ['bookings', 'Bookings', 'list'], ['waitlist', 'Waitlist', 'wait']]],
     ['Team', [['staff', 'Staff', 'staff'], ['rota', 'Rota', 'rota'], ['requests', 'Time Off & Sickness', 'rota']]],
     ['Guests & Sales', [['support', 'Support', 'mail'], ['customers', 'Customers', 'cust'], ['marketing', 'Email Guests', 'mail'], ['maillog', 'Email Log', 'mail'], ['vouchers', 'Gift Vouchers', 'gift'], ['promos', 'Discount Codes', 'tag'], ['reports', 'Reports', 'chart']]],
-    ['Set-Up', [['spa', 'Hours & Sessions', 'spa'], ['treatments', 'Treatments', 'treat'], ['rooms', 'Rooms', 'bed'], ['products', 'Booking Types', 'box'], ['gallery', 'Gallery', 'img'], ['sitetext', 'Website Text', 'log'], ['rates', 'Date Prices', 'price'], ['channels', 'Booking Sites', 'box'], ['emails', 'Emails', 'mail'], ['rules', 'System Rules', 'log'], ['settings', 'Settings', 'cog']]]
+    ['Set-Up', [['spa', 'Hours & Sessions', 'spa'], ['treatments', 'Treatments', 'treat'], ['rooms', 'Rooms', 'bed'], ['products', 'Booking Types', 'box'], ['gallery', 'Gallery', 'img'], ['sitetext', 'Website Text', 'log'], ['aichat', 'AI Chat', 'chat'], ['rates', 'Date Prices', 'price'], ['channels', 'Booking Sites', 'box'], ['emails', 'Emails', 'mail'], ['rules', 'System Rules', 'log'], ['settings', 'Settings', 'cog']]]
   ];
   A.isTher = () => !!(St.S.user && !A.can('staff.view') && A.myStaff());   // sees only their own day
   A.reshell = () => { shell(); route(); saveSt(); };

@@ -328,6 +328,8 @@
     if (r) { St.audit('User added: ' + r.name + ' (' + r.role + ')'); A.toast(r.name + ' can now sign in'); A.refresh(); }
     return r;
   };
+  // AI Chat in the Set-Up menu (user 2026-12-01: couldn't find it inside Settings): opens Settings → AI Chat
+  V.aichat = () => { location.replace('#/settings/chat'); return ''; };
   V.settings = (tab = 'business') => {
     const cfg = A.cfg(), S = St.S;
     // each tab follows the role: settings, users & roles, data
