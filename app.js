@@ -315,7 +315,7 @@
   let trail = (() => { try { return JSON.parse(sessionStorage.getItem(TRAIL) || '[]'); } catch (e) { return []; } })(), lastHash = null, lastTitle = '', fromMenu = false;
   document.addEventListener('click', e => { if (e.target.closest('.nav a, .tabbar a')) fromMenu = true; }, true);
   // one "page" for the Back bar: moving between dates, or the Calendars tabs, isn't a new page (user 2026-11-27)
-  const SAMEPAGE = { today: 'today', ahead: 'today', calendar: 'calendars', roomcal: 'calendars', day: 'calendars', rota: 'rota', timeline: 'timeline', reports: 'reports' };
+  const SAMEPAGE = { today: 'today', ahead: 'today', calendar: 'calendars', roomcal: 'calendars', troomcal: 'calendars', day: 'calendars', rota: 'rota', timeline: 'timeline', reports: 'reports' };
   const pageKey = x => { const path = (x || '').split('?')[0], n = path.replace(/^#\/?/, '').split('/')[0] || 'today'; return SAMEPAGE[n] ? 'g:' + SAMEPAGE[n] : n === 'staffday' ? path.split('/').slice(0, 3).join('/') : path; };
   function step(cur){
     if (fromMenu) { trail = []; fromMenu = false; }
@@ -370,7 +370,7 @@
     // colours for booking types added later: the next validated palette slot
     const SLOTS = ['#2a78d6', '#eb6834', '#1baf7a', '#eda100', '#e87ba4', '#008300', '#6250d6', '#e34948'];
     Object.keys(A.cfg().products).forEach((k, i) => { if (!PCOL[k]) PCOL[k] = SLOTS[i % SLOTS.length]; });
-    const alias = { ahead: 'today', roomcal: 'calendar', day: 'calendar', booking: 'bookings', edit: 'bookings', customer: 'customers', campaign: 'marketing', consultform: 'settings' }, nm = alias[name] || name;
+    const alias = { ahead: 'today', roomcal: 'calendar', troomcal: 'calendar', day: 'calendar', booking: 'bookings', edit: 'bookings', customer: 'customers', campaign: 'marketing', consultform: 'settings' }, nm = alias[name] || name;
     $$('.tabbar a').forEach(a => a.classList.toggle('on', a.dataset.r === name || a.dataset.r === nm));
     $$('.nav a').forEach(a => a.classList.toggle('on', a.dataset.r === name || a.dataset.r === nm || (name === 'customer' && a.dataset.r === 'customers') || (name === 'edit' && a.dataset.r === 'bookings')));
     const el = $('#view');

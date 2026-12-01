@@ -158,6 +158,8 @@
     // Sent by the data job through Twilio (secrets TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, optional SMS_FROM).
     // Grimmitt Games licence fee (2026-11-28): a share of booking money taken. Locked in the admin: only Grimmitt Games changes it.
     platform: {name: 'Grimmitt Games', rates: [{ from: '2026-01-01', to: null, pct: 1.5, minMonthly: 150 }], email: 'jason@grimmittgames.com', supportHours: 10, website: 'https://www.grimmittgames.com'},
+    // the website's AI chat (2026-12-01): on or off, and how it should talk (Settings → AI Chat)
+    chat: { on: true, style: '' },
     sms: { on: false, sender: 'YorkCottage', off: {}, templates: {
       confirm: 'York Cottage: you’re booked for {product} on {when} (ref {ref}). Manage it: {manageLink}',
       preArrival: 'York Cottage: see you on {when}. {consultLine}Manage your booking: {manageLink}',

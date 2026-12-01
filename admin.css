@@ -1573,3 +1573,27 @@ button:has(> .cflag){position:relative;overflow:visible}
 @media print{.mail-test{display:none}}
 
 .mail-test{position:relative;padding-right:40px}.mail-test-x{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:28px;height:28px;border-radius:8px;font-size:20px;line-height:1;color:inherit;opacity:.7}.mail-test-x:hover{opacity:1;background:rgba(0,0,0,.06)}
+/* Treatment room rota (2026-12-01) */
+.trcal{overflow-x:auto;overflow-y:visible}
+.trcal .tr-row{display:flex;border-bottom:1px solid var(--line);min-height:64px}
+.trcal .tr-row:last-child{border-bottom:0}
+.trcal .tr-rn{position:sticky;left:0;z-index:2;background:#fff;flex:0 0 170px;padding:8px 12px;border-right:1px solid var(--line);display:flex;flex-direction:column;justify-content:center}
+.trcal .tr-rn small{color:var(--muted);font-size:11.5px}
+.trcal .tr-head{min-height:30px;background:var(--paper)}
+.trcal .tr-head .tr-rn{background:var(--paper)}
+.trcal .tr-lane{position:relative;flex:0 0 auto}
+.trcal .tr-lane > i{position:absolute;top:0;bottom:0;border-left:1px solid var(--line)}
+.trcal .tr-lane > i.h{border-left-style:dashed;opacity:.55}
+.trcal .tr-ticks span{position:absolute;top:7px;transform:translateX(-50%);font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+.trcal .tr-bk{position:absolute;box-sizing:border-box;border-radius:7px;padding:4px 7px;overflow:hidden;background:color-mix(in srgb,var(--c) 15%,#fff);border-left:3px solid var(--c);color:var(--ink);text-decoration:none;font-size:12px;line-height:1.25;z-index:1}
+.trcal .tr-bk:hover{background:color-mix(in srgb,var(--c) 24%,#fff)}
+.trcal .tr-bk b,.trcal .tr-bk small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.trcal .tr-bk small{color:var(--muted);font-size:11px}
+.trcal .tr-buf{position:absolute;opacity:.9;background:repeating-linear-gradient(-45deg,#fff,#fff 3px,#e7e1d7 3px,#e7e1d7 6px);border-radius:0 5px 5px 0}
+.trcal .tr-row.cl .tr-lane{background:repeating-linear-gradient(-45deg,#fff,#fff 5px,#f4e3e1 5px,#f4e3e1 10px)}
+.trcal .tr-now{position:absolute;top:0;bottom:0;border-left:2px solid var(--clay);z-index:2}
+@media (max-width:760px){.trcal .tr-rn{flex-basis:112px;padding:6px 8px}}
+/* where a message got to (2026-12-01) */
+.msteps{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:3px}
+.mstep{font-size:11.5px;color:#b5ada1;font-weight:600;white-space:nowrap}
+.mstep.on{color:#3f7a52}

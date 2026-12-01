@@ -27,7 +27,7 @@
         $('#cMk', el).onclick = () => A.csv(`marketing-optin-${today()}.csv`, [['First name', 'Last name', 'Email'], ...all.filter(c => c.marketing).map(c => [c.first, c.last, c.email])]);
       } };
   };
-  const mailsOf = c => { const ids = new Set(c.bookings.map(b => b.id)), em = (c.email || '').toLowerCase(); return A.DB().outbox.filter(o => !o.internal && (ids.has(o.bookingId) || (o.to || '').toLowerCase() === em)); };
+  const mailsOf = c => { const ids = new Set(c.bookings.map(b => b.id)), em = (c.email || '').toLowerCase(); return A.DB().outbox.filter(o => !o.internal && !o.test && (ids.has(o.bookingId) || (o.to || '').toLowerCase() === em)); };
   V.customer = email => {
     const c = A.customers()[(email || '').toLowerCase()]; if (!c) return '<div class="empty"><b>Guest not found</b></div>';
     const DB = A.DB(), saved = DB.customers[c.email] = DB.customers[c.email] || { marketing: false, notes: '', tags: [] };
@@ -36,7 +36,7 @@
     return { html: `<div class="vh"><div><div class="eyebrow">Guest</div><h1>${esc(c.name)}</h1><p>${esc(c.email)}${c.phone ? ' · ' + esc(c.phone) : ''}</p></div><div class="acts"><a class="btn pri" href="#/new?email=${encodeURIComponent(c.email)}">${A.ic.plus} New booking</a><button class="btn" id="gdprX">${A.ic.dl} Export their data</button><button class="btn danger" id="gdprD">Erase</button></div></div>
       <div class="grid g4" style="margin-bottom:14px"><div class="kpi"><small>Visits</small><b>${c.visits}</b><span>since ${c.firstVisit ? fd(c.firstVisit, { month: 'short', year: 'numeric' }) : '—'}</span></div><div class="kpi"><small>Spent</small><b>${gbp(c.spend)}</b><span>${c.visits ? gbp(c.spend / c.visits) + ' a visit' : ''}</span></div><div class="kpi"><small>Last visit</small><b style="font-size:24px">${c.lastVisit ? fd(c.lastVisit) : '—'}</b></div><div class="kpi"><small>Favourite</small><b style="font-size:20px">${esc(Object.entries(fav).sort((a, b) => b[1] - a[1]).map(([t]) => A.tname(t))[0] || '—')}</b></div></div>
       <div class="grid g-side"><div class="card flush"><table class="tbl"><thead><tr><th>Date</th><th>Booking</th><th class="r">Total</th><th>Status</th></tr></thead><tbody>${bk.map(b => `<tr class="click" data-b="${b.id}"><td>${fdy(b.date)}</td><td>${A.prodDot(b.product)} ${esc(A.pname(b.product))} · ${b.guests}<br><span class="small muted">${b.ref}</span></td><td class="r">${gbp((b.quote || {}).total)}</td><td>${A.statusBadge(b)}</td></tr>`).join('')}</tbody></table></div>
-        <div class="card"><div class="card-h"><h3>Emails</h3></div>${A.mailRows(mailsOf(c))}</div>
+        ${A.msgCards(mailsOf(c))}
         <div class="card"><div class="card-h"><h3>Notes</h3><button class="btn sm pri" id="cSave">Save</button></div>${A.f.area('notes', 'Private notes (preferences, allergies to remember)', saved.notes, { rows: 4 })}${A.f.chips('tags', 'Tags', saved.tags || [], ['VIP', 'Regular', 'Staff', 'Corporate', 'Do not book'])}${A.f.sw('marketing', 'Happy to get news and offers', !!saved.marketing)}<p class="small muted" style="margin-top:8px">Health details stay on the consultation form, not here.</p></div></div>${(() => { const tk = A.ticketsFor ? A.ticketsFor(c.email) : []; return tk.length ? `<div class="card" style="margin-top:14px"><div class="card-h"><h3>Support messages</h3><span class="small muted">${tk.length}</span></div><div class="list">${tk.map(t => `<a class="li" href="#/ticket/${t.id}"><span class="sp-dot ${t.status === 'closed' ? 'closed' : t.needsReply ? 'reply' : 'waiting'}"></span><span class="grow"><b>${esc(t.topic || 'Message')}</b><span class="small muted" style="display:block">${esc(t.id)} · ${t.messages.length} message${t.messages.length === 1 ? '' : 's'} · ${t.status === 'closed' ? 'closed' : t.needsReply ? 'needs a reply' : 'waiting for them'}</span></span></a>`).join('')}</div></div>` : ''; })()}`,
       wire: el => {
         $$('[data-b]', el).forEach(r => r.onclick = () => location.hash = '#/booking/' + r.dataset.b); A.wireMail(el);
@@ -331,8 +331,8 @@
   V.settings = (tab = 'business') => {
     const cfg = A.cfg(), S = St.S;
     // each tab follows the role: settings, users & roles, data
-    const TP = { business: 'settings', rules: 'settings', treathours: 'settings', breaks: 'settings', consult: 'settings', users: null, roles: 'users', connect: 'settings', data: 'data', log: 'settings', grimmitt: 'settings' };
-    const allTabs = [['business', 'Business'], ['rules', 'Booking rules'], ['breaks', 'Breaks'], ['consult', 'Consultation forms'], ['users', A.can('users') ? 'Users' : 'My account'], ['roles', 'Roles'], ['connect', 'Website & payments'], ['data', 'Backup & data'], ['log', 'Activity log'], ['grimmitt', 'Grimmitt Games']].filter(([k]) => !TP[k] || A.can(TP[k]));
+    const TP = { business: 'settings', rules: 'settings', treathours: 'settings', breaks: 'settings', consult: 'settings', users: null, roles: 'users', connect: 'settings', data: 'data', log: 'settings', grimmitt: 'settings', chat: 'settings' };
+    const allTabs = [['business', 'Business'], ['rules', 'Booking rules'], ['breaks', 'Breaks'], ['consult', 'Consultation forms'], ['chat', 'AI Chat'], ['users', A.can('users') ? 'Users' : 'My account'], ['roles', 'Roles'], ['connect', 'Website & payments'], ['data', 'Backup & data'], ['log', 'Activity log'], ['grimmitt', 'Grimmitt Games']].filter(([k]) => !TP[k] || A.can(TP[k]));
     if (!allTabs.some(([k]) => k === tab)) tab = allTabs[0][0];
     const T = tabs('settings', allTabs, tab);
     let body = '', wire = () => {};
@@ -450,6 +450,20 @@
         $('#bkDl', el).onclick = () => A.download(`york-cottage-backup-${today()}.json`, A.DB()); $('#bkUp', el).onchange = async e => { const f = e.target.files[0]; if (!f) return; const d = JSON.parse(await f.text()); if (!d.cfg || !d.bookings) { A.toast('That isn’t a backup file'); return; } if (!(await A.confirm('Restore this backup?', `${d.bookings.length} bookings. Everything now in the portal is replaced.`, 'Restore'))) return; Object.assign(A.DB(), d); A.DB().bookings.forEach(b => St.touch('booking', b)); ['cfg', 'customers', 'vouchers', 'waitlist', 'outbox'].forEach(k => St.touch(k)); St.audit('Backup restored'); A.toast('Restored'); A.refresh(); }; }; }
     if (tab === 'roles') { const x = A.rolesSettings(); body = x.html; wire = x.wire; }
     if (tab === 'consult') { const x = A.consultSettings(); body = x.html; wire = x.wire; }
+    // the website's AI chat (user 2026-12-01)
+    if (tab === 'chat') { const ch = cfg.chat = cfg.chat || { on: true, style: '' };
+      const EX = [['Warm and welcoming', 'Be warm, calm and welcoming, like a friendly receptionist. Use the guest’s name if they give it.'], ['Short and to the point', 'Keep answers very short: one or two sentences, then offer the next step.'],
+        ['Gently suggest extras', 'Where it fits, gently mention something that would make their visit better, like adding a treatment or afternoon tea. Never be pushy.'], ['Point to booking', 'When someone sounds ready, encourage them to book online and mention that gift vouchers make a lovely present.']];
+      body = `<div class="card" style="max-width:820px"><div class="card-h"><h3>AI Chat</h3><button class="btn pri" id="chSave">Save</button></div>
+        ${A.f.sw('on', 'The chat is on: guests can ask questions on the website', ch.on !== false)}
+        <p class="muted" style="margin:8px 0 16px">When it’s off, the chat button disappears from every page of the website within a minute or so.</p>
+        ${A.f.area('style', 'How the chat should talk', ch.style || '', { rows: 6, ph: 'e.g. Be warm and calm, like a friendly receptionist. Keep answers short. Where it fits, mention our afternoon tea.', hint: 'Plain English instructions for the tone and style of the answers. The chat always sticks to the real facts from your settings (prices, times, rules), whatever this says, and can’t take bookings or payments itself. Changes reach the chat within about 10 minutes of saving.' })}
+        <p class="small muted" style="margin:10px 0 6px">Add an idea:</p><div style="display:flex;flex-wrap:wrap;gap:6px">${EX.map(([t], i) => `<button type="button" class="chip sm" data-chex="${i}">+ ${esc(t)}</button>`).join('')}</div>
+        <p class="small muted sms-len" id="chLen" style="margin-top:8px"></p></div>`;
+      wire = el => { const ta = $('[data-k="style"]', el), len = $('#chLen', el), upd = () => { len.textContent = `${ta.value.length} of 1,200 characters`; len.style.color = ta.value.length > 1200 ? 'var(--bad, #b3261e)' : ''; };
+        ta.addEventListener('input', upd); upd();
+        $$('[data-chex]', el).forEach(b => b.onclick = () => { const t = EX[+b.dataset.chex][1]; if (!ta.value.includes(t)) { ta.value = (ta.value.trim() ? ta.value.trim() + '\n' : '') + t; upd(); } });
+        $('#chSave', el).onclick = () => { const v = A.read(el); if ((v.style || '').length > 1200) return A.toast('Please keep it under 1,200 characters'); ch.on = !!v.on; ch.style = (v.style || '').trim(); A.change('cfg', null, `AI chat ${ch.on ? 'on' : 'off'}${ch.style ? ', style updated' : ''}`); A.toast('Saved'); }; }; }
     // Grimmitt Games: the licence, what's included and the fee, read-only for everyone (user 2026-11-28)
     if (tab === 'grimmitt') { const pf = cfg.platform || {}, nm = esc(pf.name || 'Grimmitt Games'), t0 = today(), m0 = t0.slice(0, 8) + '01';
       const now = E.platformFee(cfg, A.DB().bookings, m0, t0);

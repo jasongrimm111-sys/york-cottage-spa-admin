@@ -9,6 +9,7 @@
   // one status for each message, from what Resend told us
   A.mailState = o => {
     const ev = o.event || ((o.events || []).slice(-1)[0]);
+    if (o.type === 'sms' && ev === 'undelivered') return 'undelivered';
     if (['bounced', 'complained'].includes(ev)) return 'bounced';
     if (o.status === 'failed') return 'failed';
     if (o.status === 'waiting') return 'waiting';
@@ -19,7 +20,7 @@
     if (ev === 'delivered' || (o.events || []).includes('delivered')) return 'delivered';
     return 'sent';
   };
-  const LABEL = { bounced: ['Bounced', 'bad'], failed: ['Failed', 'bad'], waiting: ['Waiting for email set-up', 'warn'], queued: ['Waiting to send', 'info'], skipped: ['Not sent (sample guest)', ''], demo: ['Demo (not sent)', ''],
+  const LABEL = { undelivered: ['Not delivered', 'bad'], bounced: ['Bounced', 'bad'], failed: ['Failed', 'bad'], waiting: ['Waiting for email set-up', 'warn'], queued: ['Waiting to send', 'info'], skipped: ['Not sent (sample guest)', ''], demo: ['Demo (not sent)', ''],
     clicked: ['Clicked', 'ok'], opened: ['Opened', 'ok'], delivered: ['Delivered', 'ok'], sent: ['Sent', ''] };
   const TB = 'yc-testbar-closed', tbKey = em => String(em.redirectTo || '').toLowerCase();
   A.closeTestBar = btn => { try { localStorage.setItem(TB, tbKey((A.cfg() || {}).emails || {})); } catch (e) {} btn.parentElement.remove(); };
