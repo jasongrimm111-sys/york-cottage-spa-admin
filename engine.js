@@ -64,7 +64,9 @@
   /* biggest Day Spa / Spa Access group (user 2026-12-02): up to spa.groupMax (12) when the group has the spa to itself
      (nobody else booked in that session); groups sharing the spa stay within the product's max (6). Settings → Spa capacity. */
   E.groupMax = cfg => { const v = (cfg.spa || {}).groupMax; return v === 0 || v ? +v : 12; };
-  E.maxGuests = (cfg, product) => { const p = cfg.products[product] || {}; return p.kind === 'session' ? Math.max(p.max || 0, E.groupMax(cfg)) : p.max; };
+  // sharing the spa: the product's max, never above the spa capacity; the biggest group is always spa.groupMax (a higher product max doesn't override it)
+  E.shareMax = (cfg, product) => Math.min((cfg.products[product] || {}).max || 6, (cfg.spa || {}).capacity || 6);
+  E.maxGuests = (cfg, product) => { const p = cfg.products[product] || {}; return p.kind === 'session' ? Math.max(E.shareMax(cfg, product), E.groupMax(cfg)) : p.max; };
   // how many guests a booking is charged for (exclusive use is now a separate charge for the empty places)
   E.chargedGuests = (cfg, b) => b.guests || 1;
   /* "Just for us" prices (Settings → Booking rules): each empty place up to exclusiveFrom (6) costs a share of the spa
