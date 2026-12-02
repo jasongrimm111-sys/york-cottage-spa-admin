@@ -50,7 +50,7 @@
     // Shared spa: at most this many people at once across normal bookings (Day Spa, Spa Access, spa breaks).
     // Exclusive bookings (Private Spa, Group Spa Break, Whole House, breaks of 6+) can go above it, but only when
     // nobody else is booked in the spa at that time, and nothing can be booked alongside them.
-    spa: { capacity: 6, changeover: 30 },  // changeover: minutes of overlap allowed as one session leaves and the next arrives
+    spa: { capacity: 6, changeover: 30, groupMax: 12 },  // changeover: minutes of overlap allowed as one session leaves and the next arrives
     sessions: [
       {"id":"day-am","product":"day","name":"Morning","start":"09:30","end":"13:30","arrive":"09:15","cap":6,"days":[1,2,3,4,5,6,0],"active":true,"length":"half"},
       {"id":"day-pm","product":"day","name":"Afternoon","start":"13:00","end":"17:00","arrive":"12:45","cap":6,"days":[1,2,3,4,5,6,0],"active":true,"length":"half"},

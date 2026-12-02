@@ -589,7 +589,7 @@
     // times a guest is paying for on the website right now count as taken
     const ix = () => E.index(cfg, DB.bookings.concat((DB.holds || []).filter(h => new Date(h.expires).getTime() > Date.now())), B.id);
     const fixGuests = () => {
-      const P = p(); B.guests = Math.max(1, Math.min(P.max || 16, B.guests || 1));
+      const P = p(); B.guests = Math.max(1, Math.min(E.maxGuests(cfg, B.product) || 16, B.guests || 1));
       while (B.guestList.length < B.guests) B.guestList.push({ name: '', food: null, included: null, extras: [], consult: 'needed' });
       B.guestList.length = B.guests;
       const foods = cfg.foods.filter(f => f.active !== false && f.products.includes(B.product));

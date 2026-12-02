@@ -165,7 +165,8 @@
       `At most <b>${(cfg.spa || {}).capacity || '?'} guests</b> in the spa at once, with <b>${(cfg.spa || {}).changeover || 0} minutes</b> between sessions.`,
       ...(cfg.sessions || []).filter(s => s.active !== false && s.cap && (cfg.products[s.product] || {}).active !== false).map(s => `${esc((cfg.products[s.product] || {}).name || s.product)} · ${esc(s.name)}: up to <b>${s.cap}</b> guests.`),
       `Bedrooms: ${(cfg.rooms || []).filter(x => x.active !== false).map(x => `${esc(x.name)} (sleeps ${x.people})`).join(', ')}.`,
-      'A whole-house booking, a spa day or spa break of 6+, or one booked “just for us” has the spa to itself.'
+      'A whole-house booking, a spa day or spa break of 6+, or one booked “just for us” has the spa to itself.',
+      `Spa, Lunch &amp; Treatment and Spa Access Only: up to <b>${E.groupMax(cfg)} guests</b> in one booking when nobody else is booked in that session; groups sharing the spa up to ${(cfg.products.day || {}).max || 6}.`
     ], '#/spa/capacity'));
 
     // ---- staff ----

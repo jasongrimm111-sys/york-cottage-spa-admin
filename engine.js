@@ -61,6 +61,10 @@
      charged as exclusiveCharge (6) guests. Guests booked only for treatments can still come in (not on whole-house days). */
   E.isExclusive = (cfg, b) => { const p = cfg.products[b.product] || {};
     return p.kind === 'private' || p.kind === 'house' || !!p.exclusive || !!(p.exclusiveFrom && (b.guests || 0) >= p.exclusiveFrom) || !!(b.exclusive && p.exclusiveOption); };
+  /* biggest Day Spa / Spa Access group (user 2026-12-02): up to spa.groupMax (12) when the group has the spa to itself
+     (nobody else booked in that session); groups sharing the spa stay within the product's max (6). Settings → Spa capacity. */
+  E.groupMax = cfg => { const v = (cfg.spa || {}).groupMax; return v === 0 || v ? +v : 12; };
+  E.maxGuests = (cfg, product) => { const p = cfg.products[product] || {}; return p.kind === 'session' ? Math.max(p.max || 0, E.groupMax(cfg)) : p.max; };
   // how many guests a booking is charged for (exclusive use is now a separate charge for the empty places)
   E.chargedGuests = (cfg, b) => b.guests || 1;
   /* "Just for us" prices (Settings → Booking rules): each empty place up to exclusiveFrom (6) costs a share of the spa
@@ -257,7 +261,7 @@
       const load = E.spaLoad(ix, date, st, en, cfg.spa.changeover || 0);
       let left;
       const excl = E.isExclusive(cfg, { product, guests: guests || 0, exclusive: opt.exclusive });
-      if (excl) left = load.any ? 0 : s.cap;
+      if (excl) left = load.any ? 0 : p.kind === 'session' ? E.maxGuests(cfg, product) : s.cap;
       else left = load.exclusive ? 0 : Math.max(0, Math.min(s.cap - ((ix.ses[date] || {})[s.id] || 0), cfg.spa.capacity - load.people));
       if (!why && left <= 0) why = excl ? (load.any ? 'Other guests are booked in then' : 'Spa already booked') : 'Full';
       else if (!why && guests && left < guests) why = `Only ${left} place${left === 1 ? '' : 's'} left`;
