@@ -233,12 +233,13 @@
   };
 
   // ---- alerts to the team: who gets which, and how often ----
-  const AL_KINDS = [['newBooking', 'New bookings'], ['requests', 'Guest requests & messages'], ['schedule', 'Changes to their own treatments']];
+  const AL_KINDS = [['newBooking', 'New bookings'], ['dayTreat', 'On-the-day treatments paid online'], ['requests', 'Guest requests & messages'], ['schedule', 'Changes to their own treatments']];
   const AL_MODES = [['off', 'Off'], ['each', 'Each time'], ['daily', 'Daily summary']];
   const alertPeople = cfg => [{ id: 'manager', name: 'Manager', email: (cfg.alerts || {}).email || cfg.business.email, manager: true }]
-    .concat((cfg.staff || []).filter(s => s.active !== false && s.email).map(s => ({ id: s.id, name: s.name, email: s.email })));
+    .concat((cfg.staff || []).filter(s => s.active !== false && s.email).map(s => ({ id: s.id, name: s.name, email: s.email, role: s.role })));
   // what each person gets now (older settings had on/off switches for everyone)
   const alertMode = (cfg, p, k) => { const al = cfg.alerts || {}, mine = ((al.people || {})[p.id] || {})[k]; if (mine) return mine;
+    if (k === 'dayTreat') return p.manager || /owner/i.test(p.role || '') ? 'each' : 'off';   // the owners, unless changed
     if (p.manager) return k === 'schedule' ? 'off' : al[k === 'newBooking' ? 'newBooking' : 'requests'] === false ? 'off' : 'each';
     return k === 'schedule' ? (al.therapists === false ? 'off' : 'each') : 'off'; };
   const alertsCard = cfg => { const ppl = alertPeople(cfg);
@@ -255,7 +256,7 @@
   document.addEventListener('change', e => { const s = e.target.closest('[data-k=share]'); if (!s) return; const box = document.getElementById('fillOrderBox'); if (box) box.hidden = s.value !== 'fill'; });
 
   // ============ EMAILS ============
-  const TPL = [['confirm', 'Booking confirmation', 'When a booking is paid or confirmed'], ['pay', 'Payment link', 'When you send a payment link'], ['changed', 'Booking changed', 'When staff change a booking or a treatment time'], ['preArrival', 'Before the visit', 'A few days before (set below)'], ['balance', 'Balance reminder', 'Before a whole-house balance is due'], ['review', 'Review request', 'After the visit'], ['cancel', 'Cancellation', 'When a booking is cancelled'], ['dayOf', 'Morning of the visit', 'On the day, after 8am: what to bring and how to find us'], ['voucherExpiry', 'Gift voucher expiring', 'A month before a voucher with money left expires'], ['waitlist', 'Waitlist: a space has come up', 'To the first person waiting when a space frees up (fill-ins: {first} {product} {when} {guests} {bookLink} {until})'], ['voucher', 'Gift voucher', 'To the person receiving it, when it’s bought (or on the day chosen)'], ['voucherReceipt', 'Gift voucher receipt', 'To the buyer, with a copy of the voucher'], ['shareLink', 'Split the bill: your share', 'To each guest paying their own share, with their payment link']];
+  const TPL = [['confirm', 'Booking confirmation', 'When a booking is paid or confirmed'], ['pay', 'Payment link', 'When you send a payment link'], ['treatPay', 'On-the-day treatment', 'To the guest themselves when a treatment added on the day is paid by link (fill-ins: {guestFirst} {guestName} {treatment} {treatTime} {therapist} {due} {payLink})'], ['changed', 'Booking changed', 'When staff change a booking or a treatment time'], ['preArrival', 'Before the visit', 'A few days before (set below)'], ['balance', 'Balance reminder', 'Before a whole-house balance is due'], ['review', 'Review request', 'After the visit'], ['cancel', 'Cancellation', 'When a booking is cancelled'], ['dayOf', 'Morning of the visit', 'On the day, after 8am: what to bring and how to find us'], ['voucherExpiry', 'Gift voucher expiring', 'A month before a voucher with money left expires'], ['waitlist', 'Waitlist: a space has come up', 'To the first person waiting when a space frees up (fill-ins: {first} {product} {when} {guests} {bookLink} {until})'], ['voucher', 'Gift voucher', 'To the person receiving it, when it’s bought (or on the day chosen)'], ['voucherReceipt', 'Gift voucher receipt', 'To the buyer, with a copy of the voucher'], ['shareLink', 'Split the bill: your share', 'To each guest paying their own share, with their payment link']];
   V.emails = (tab = 'templates') => {
     const cfg = A.cfg(), DB = A.DB(), em = cfg.emails;
     const T = tabs('emails', [['templates', 'Templates'], ['auto', 'Automatic emails'], ['sms', 'Text messages'], ['outbox', 'Sent & queued']], tab);

@@ -85,20 +85,82 @@
       body: `<div class="row r2">${A.f.sel('tid', 'Treatment', trs[0].id, trs.map(x => [x.id, `${x.name} · ${x.min} min · ${gbp(x.price)}`]))}
         ${days.length > 1 ? A.f.sel('date', 'Day', days[0][0], days.map(w => [w[0], fd(w[0])])) : `<input type="hidden" data-k="date" value="${days[0][0]}">`}</div><div style="height:10px"></div>
         <div class="row r2">${A.f.sel('pref', 'Therapist', '', [['', 'Whoever is free'], ...cfg.staff.filter(s => s.active !== false).map(s => [s.id, s.name])])}<label class="fld"><span>Free times</span><select class="inp" data-k="slot" id="atSlot"></select></label></div>
-        <p class="small muted" id="atMsg" style="margin-top:8px"></p><p class="small muted">It’s added to the bill at full price. Take payment now from the booking page, or when they leave.</p>`,
+        <p class="small muted" id="atMsg" style="margin-top:8px"></p>
+        <div class="row r2" style="margin-top:12px">${A.f.sel('pay', 'How they’ll pay', 'link', PAY_OPTS)}<div id="atEmailBox">${A.f.text('email', 'Their email address', guestEmail(b, g), { type: 'email', ph: 'name@example.com', hint: 'The payment link goes to this guest, not the lead booker' })}</div></div>
+        <div id="atBankBox" hidden style="margin-top:8px">${A.f.sw('bankIn', 'The transfer has already arrived', false)}</div>
+        <p class="small muted" id="atPayNote" style="margin-top:8px"></p>`,
       onOpen: m => { const fill = () => { const v = A.read(m), list = slots(v.tid, v.date, v.pref);
           $('#atSlot', m).innerHTML = list.map(([tm, s, r]) => `<option value="${tm}|${s}|${r}">${tm} · ${esc(A.sname(s))} · ${esc((cfg.treatRooms.find(x => x.id === r) || {}).name || '')}</option>`).join('');
           $('#atMsg', m).textContent = list.length ? `${list.length} free time${list.length > 1 ? 's' : ''}${v.date === t ? ' left today' : ''}.` : 'No free times with a therapist who can do this. Try another treatment, day or therapist.'; };
-        $$('[data-k=tid],[data-k=date],[data-k=pref]', m).forEach(x => x.onchange = fill); fill(); },
-      onOk: m => { const v = A.read(m); if (!v.slot) throw new Error('No free time chosen'); const [start, staff, troom] = v.slot.split('|'); return { ...v, start, staff, troom }; } });
+        $$('[data-k=tid],[data-k=date],[data-k=pref]', m).forEach(x => x.onchange = fill); fill();
+        const payUI = () => { const v = A.read(m); $('#atEmailBox', m).hidden = v.pay !== 'link'; $('#atBankBox', m).hidden = v.pay !== 'bank transfer'; $('#atPayNote', m).textContent = PAY_NOTE[v.pay] || ''; };
+        $('[data-k=pay]', m).onchange = payUI; payUI(); },
+      onOk: m => { const v = A.read(m); if (!v.slot) throw new Error('No free time chosen'); if (v.pay === 'link' && !okEmail(v.email)) throw new Error('Please enter the guest’s email address, e.g. name@example.com'); const [start, staff, troom] = v.slot.split('|'); return { ...v, start, staff, troom }; } });
     if (!res) return;
     const tr = E.tr(cfg, res.tid), n = (b.dayTreats || []).length, key = `g${g}-d${n}-${uid('').slice(-4)}`;
-    (b.dayTreats = b.dayTreats || []).push({ key, guest: g, tid: res.tid, price: +tr.price, at: new Date().toISOString(), by: St.S.user.name });
+    const dt = { key, guest: g, tid: res.tid, price: +tr.price, at: new Date().toISOString(), by: St.S.user.name, pay: { how: res.pay, status: 'due' } };
+    (b.dayTreats = b.dayTreats || []).push(dt);
     (b.items = b.items || []).push({ key, guest: g, tid: res.tid, min: tr.min, buffer: tr.buffer || 0, start: res.start, staff: res.staff, troom: res.troom, date: res.date, dayAdd: true });
     const q = E.quote(cfg, b); if (q) b.quote = q;
     log(b, `${tr.name} added for ${gname(b, g)} at ${res.start} with ${A.sname(res.staff)} (${gbp(tr.price)})`);
+    if (['card terminal', 'cash'].includes(res.pay) || (res.pay === 'bank transfer' && res.bankIn)) markPaid(b, dt, res.pay);
+    else if (res.pay === 'link') { setGuestEmail(b, g, res.email); sendLink(b, dt, res.email); }
     A.change('booking', b, `Treatment added on the day: ${b.ref}`);
     const owe = (b.quote.total || 0) - E.paid(b);
-    A.toast(`${tr.name} added at ${res.start}${owe > 0.009 ? ` · ${gbp(owe, 2)} to pay` : ''}`); A.refresh();
+    A.toast(`${tr.name} added at ${res.start}` + (res.pay === 'link' ? (dt.pay.sent ? ` · payment link ${St.S.mode === 'demo' ? 'queued (demo: not really sent)' : 'emailed to ' + res.email}` : '') : dt.pay.status === 'paid' ? ' · paid' : owe > 0.009 ? ` · ${gbp(owe, 2)} to pay` : '')); A.refresh();
   };
+
+  /* paying for a treatment added on the day (user 2026-12-02): an emailed link to that guest (not the lead booker), card machine,
+     cash, bank transfer, or on the booking's bill. dayTreats[i].pay = { how, status: 'due'|'paid', method, email, sent, paidAt }.
+     Paid online: the data job records the Stripe payment against the treatment and emails the owners (the "dayTreat" alert). */
+  const PAY_OPTS = [['link', 'Email them a link to pay online'], ['card terminal', 'Paid now by card machine'], ['cash', 'Paid now in cash'], ['bank transfer', 'Bank transfer'], ['bill', 'Add to the booking’s bill (pay when they leave)']];
+  const PAY_NOTE = { link: 'They can pay by card, Apple Pay or Google Pay. It shows as paid here as soon as they do, and the owners are emailed.', 'card terminal': 'Recorded as paid by card machine.', cash: 'Recorded as paid in cash.', 'bank transfer': 'Leave the switch off until the money arrives, then mark it paid from the booking page.', bill: 'Added to what the booking still owes. Take payment from the booking page when they leave.' };
+  const HOW = { link: 'Payment link', 'card terminal': 'Card machine', cash: 'Cash', 'bank transfer': 'Bank transfer', bill: 'On the bill', card: 'Card online', klarna: 'Klarna' };
+  const okEmail = v => window.YCValidEmail ? window.YCValidEmail(v) : /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(v || '').trim());
+  const guestEmail = (b, g) => ((b.guestList || [])[g] || {}).email || (((b.split || []).find(x => x.guest === g) || {}).email) || (g === 0 ? (b.customer || {}).email || '' : '');
+  const setGuestEmail = (b, g, email) => { b.guestList = b.guestList || []; b.guestList[g] = b.guestList[g] || {}; b.guestList[g].email = String(email).trim(); };
+  const trName = dt => (E.tr(A.cfg(), dt.tid) || {}).name || 'Treatment';
+  const itemOf = (b, dt) => (b.items || []).find(i => i.key === dt.key) || {};
+  const when = t => { const d = new Date(t); return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) + ' ' + d.toTimeString().slice(0, 5); };
+  function markPaid(b, dt, method) {
+    const now = new Date().toISOString(); dt.pay = { ...(dt.pay || {}), status: 'paid', method, paidAt: now };
+    (b.payments = b.payments || []).push({ id: uid('pay'), at: now, amount: +dt.price, method, kind: 'payment', note: `${trName(dt)} for ${gname(b, dt.guest)}`, dayTreat: dt.key, by: St.S.user.name });
+    log(b, `${trName(dt)} for ${gname(b, dt.guest)} paid (${gbp(dt.price, 2)}, ${HOW[method] || method})`);
+  }
+  function sendLink(b, dt, email) {
+    const it = itemOf(b, dt), name = gname(b, dt.guest), to = String(email).trim(), link = A.payURL(b, dt.price) + '&t=' + encodeURIComponent(dt.key);
+    const m = A.renderEmail('treatPay', b, { amount: +dt.price, link, guestName: name, guestFirst: String(name).split(' ')[0] || 'there', treatment: trName(dt),
+      treatTime: (it.date && it.date !== today() ? fd(it.date) + ' at ' : 'today at ') + (it.start || ''), therapist: it.staff ? A.sname(it.staff) : 'your therapist' });
+    dt.pay = { ...(dt.pay || {}), how: 'link', status: 'due', email: to };
+    if (!m) { A.toast('The “On-the-day treatment” email is switched off in Emails → Templates, so no link was sent'); return false; }
+    const job = St.queue({ type: 'paylink', template: 'treatPay', bookingId: b.id, ref: b.ref, amount: +dt.price, dayTreat: dt.key, ...m, to });
+    dt.pay.sent = job.at;
+    (b.emails = b.emails || []).push({ at: job.at, template: 'treatPay', subject: m.subject, outbox: job.id, to });
+    log(b, `Payment link for ${trName(dt)} (${gbp(dt.price, 2)}) emailed to ${name} (${to})`);
+    return true;
+  }
+  // the booking page's list of treatments added on the day, with how each is being paid
+  A.dayTreatCard = b => { const list = (b.dayTreats || []).filter(dt => (b.items || []).some(i => i.key === dt.key)); if (!list.length) return '';
+    const st = dt => { const p = dt.pay || { how: 'bill', status: 'due' };
+      if (p.status === 'paid') return `<span class="badge ok">Paid</span> <span class="small muted">${esc(HOW[p.method] || p.method || '')}</span>`;
+      if (p.how === 'link') return p.sent ? `<span class="badge warn">Link sent</span> <span class="small muted">to ${esc(p.email || '')} · ${when(p.sent)}</span>` : '<span class="badge bad">Link not sent</span>';
+      if (p.how === 'bank transfer') return '<span class="badge warn">Waiting for the transfer</span>';
+      return '<span class="badge">On the bill</span>'; };
+    return `<div class="card"><div class="card-h"><h3>Treatments added on the day</h3><span>${list.filter(x => (x.pay || {}).status === 'paid').length} of ${list.length} paid</span></div>
+      <div>${list.map(dt => { const it = itemOf(b, dt), paid = (dt.pay || {}).status === 'paid';
+        return `<div style="display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)">
+          <div style="flex:1 1 240px;min-width:0"><div><b>${esc(trName(dt))}</b> · <b class="tnum">${gbp(dt.price, 2)}</b></div><div class="small muted" style="margin-top:2px">${esc(gname(b, dt.guest))} · ${it.start || ''}${it.staff ? ' with ' + esc(A.sname(it.staff)) : ''}</div><div style="margin-top:6px">${st(dt)}</div></div>
+          ${paid || b.status === 'cancelled' ? '' : `<div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm" data-dtlink="${esc(dt.key)}">${A.ic.mail} ${(dt.pay || {}).sent ? 'Resend link' : 'Email a link'}</button><button class="btn sm" data-dtpaid="${esc(dt.key)}">Mark paid</button></div>`}</div>`; }).join('')}</div></div>`; };
+  A.wireDayTreats = (el, b) => {
+    const find = k => (b.dayTreats || []).find(x => x.key === k);
+    $$('[data-dtlink]', el).forEach(x => x.onclick = async () => { const dt = find(x.dataset.dtlink); if (!dt) return;
+      const r = await A.modal({ title: 'Email ' + esc(gname(b, dt.guest)) + ' a link to pay', ok: 'Send the link', body: `<p class="muted" style="margin-bottom:10px">${esc(trName(dt))} · ${gbp(dt.price, 2)}. The link goes to this guest, not the lead booker.</p>${A.f.text('email', 'Their email address', (dt.pay || {}).email || guestEmail(b, dt.guest), { type: 'email', ph: 'name@example.com' })}`,
+        onOk: m => { const v = A.read(m); if (!okEmail(v.email)) throw new Error('Please enter a valid email address'); return v; } });
+      if (!r) return; setGuestEmail(b, dt.guest, r.email); const ok = sendLink(b, dt, r.email);
+      A.change('booking', b, `${b.ref}: treatment payment link ${ok ? 'sent' : 'not sent'}`); if (ok) A.toast(St.S.mode === 'demo' ? 'Queued (demo: not really sent)' : 'Link sent to ' + r.email); A.refresh(); });
+    $$('[data-dtpaid]', el).forEach(x => x.onclick = async () => { const dt = find(x.dataset.dtpaid); if (!dt) return;
+      const r = await A.modal({ title: 'Mark ' + esc(trName(dt)) + ' as paid', ok: 'Mark paid', body: `<p class="muted" style="margin-bottom:10px">${gbp(dt.price, 2)} from ${esc(gname(b, dt.guest))}.</p>${A.f.sel('method', 'Paid by', (dt.pay || {}).how === 'bank transfer' ? 'bank transfer' : 'card terminal', [['card terminal', 'Card machine'], ['cash', 'Cash'], ['bank transfer', 'Bank transfer']])}`, onOk: m => A.read(m) });
+      if (!r) return; markPaid(b, dt, r.method); A.change('booking', b, `${b.ref}: ${trName(dt)} paid`); A.refresh(); });
+  };
+
 })();

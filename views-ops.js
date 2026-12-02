@@ -424,6 +424,7 @@
             <p class="small muted" style="margin-bottom:8px">Each guest pays their own treatments and an equal part of the rest${dueBy ? `. Shares are due by ${dueBy}` : ''}.</p>
             <table class="tbl"><tbody>${sp.map((x, i) => `<tr><td><b>${esc(x.name || 'Guest ' + (i + 1))}</b>${i === 0 ? ' <span class="small muted">lead guest</span>' : ''}<br><span class="small muted">${esc(x.email || 'no email')}</span></td><td class="r tnum"><b>${gbp(x.amount, 2)}</b></td>
               <td>${x.paid ? '<span class="badge ok">Paid</span>' : b.splitDue && b.splitDue < new Date().toISOString() ? '<span class="badge bad">Overdue</span>' : '<span class="badge warn">Due</span>'}</td><td class="r">${x.paid ? '' : `<button class="btn sm" data-splink="${i}">${A.ic.mail} Send link</button> <button class="btn sm ghost" data-spaid="${i}">Mark paid</button>`}</td></tr>`).join('')}</tbody></table>${b.splitChased ? `<p class="small muted" style="margin-top:8px">Not paid in time, so the lead guest was emailed a link for what’s left on ${ft(b.splitChased)}.</p>` : ''}</div>`; })() : ''}
+          ${A.dayTreatCard ? A.dayTreatCard(b) : ''}
           ${A.msgCards(emails, b.customer && b.customer.email ? `<button class="btn sm" id="resend">Send confirmation</button>` : '', A.manageURL(b) ? `<p class="small muted" style="margin-top:8px">Guest’s private page: <a href="${esc(A.manageURL(b))}" target="_blank" rel="noopener">Manage my booking</a></p>` : '')}
           <div class="card"><div class="card-h"><h3>History</h3></div><div class="list">${(b.history || []).slice().reverse().map(x => `<div class="li small"><span class="grow">${esc(x.what)}</span><span class="muted">${ft(x.at)} · ${esc(x.by || '')}</span></div>`).join('')}</div></div>
         </div>
@@ -450,6 +451,7 @@
       A.wireArrive(el);
       if (A.wireGuestShow) A.wireGuestShow(el, b);
       $$('[data-addt]', el).forEach(x => x.onclick = () => A.addTreatmentNow(b, +x.dataset.addt));
+      if (A.wireDayTreats) A.wireDayTreats(el, b);
       $$('[data-mv]', el).forEach(x => x.onclick = () => A.moveItem(b, x.dataset.mv));
       const ns = $('#noShowT', el); if (ns) ns.onchange = () => { if (A.setGuestShow) (b.guestList || []).forEach((x, g) => A.setGuestShow(b, g, ns.checked ? 'no' : null)); b.noShow = ns.checked; save(ns.checked ? 'Marked as a no-show' : 'No-show removed'); };
       if (A.wireHold) A.wireHold(b, el, save);
