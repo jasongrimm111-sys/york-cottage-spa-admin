@@ -53,11 +53,12 @@
     spa: { capacity: 6, changeover: 30, groupMax: 12 },  // changeover: minutes of overlap allowed as one session leaves and the next arrives
     sessions: [
       {"id":"day-am","product":"day","name":"Morning","start":"09:30","end":"13:30","arrive":"09:15","cap":6,"days":[1,2,3,4,5,6,0],"active":true,"length":"half"},
-      {"id":"day-pm","product":"day","name":"Afternoon","start":"13:00","end":"17:00","arrive":"12:45","cap":6,"days":[1,2,3,4,5,6,0],"active":true,"length":"half"},
-      {"id":"day-full","product":"day","name":"Full day","start":"09:30","end":"17:00","arrive":"09:15","length":"full","price":135,"cap":6,"days":[1,2,3,4,5,6,0],"active":true},
+      {"id":"day-pm","product":"day","name":"Afternoon","start":"13:00","end":"17:00","arrive":"12:45","cap":6,"days":[1,2,3,4,5,6],"active":true,"length":"half"},
+      {"id":"day-full","product":"day","name":"Full day","start":"09:30","end":"17:00","arrive":"09:15","length":"full","price":135,"cap":6,"days":[1,2,3,4,5,6],"active":true},
+      {"id":"day-sun","product":"day","name":"Sunday group","start":"12:00","end":"17:00","arrive":"11:45","length":"sunday","cap":12,"min":6,"max":12,"days":[0],"active":true,"price":120,"noGroupDiscount":true,"noChangeover":true},
       {"id":"acc-am","product":"access","name":"Morning","start":"09:30","end":"13:30","arrive":"09:15","cap":6,"days":[1,2,3,4,5,6,0],"active":true,"length":"half"},
-      {"id":"acc-aft","product":"access","name":"Afternoon","start":"13:00","end":"17:00","arrive":"12:45","length":"half","cap":6,"days":[1,2,3,4,5,6,0],"active":true},
-      {"id":"acc-full","product":"access","name":"Full day","start":"09:30","end":"17:00","arrive":"09:15","length":"full","price":75,"cap":6,"days":[1,2,3,4,5,6,0],"active":true},
+      {"id":"acc-aft","product":"access","name":"Afternoon","start":"13:00","end":"17:00","arrive":"12:45","length":"half","cap":6,"days":[1,2,3,4,5,6],"active":true},
+      {"id":"acc-full","product":"access","name":"Full day","start":"09:30","end":"17:00","arrive":"09:15","length":"full","price":75,"cap":6,"days":[1,2,3,4,5,6],"active":true},
       {"id":"acc-pm","product":"access","name":"Afternoon","start":"14:00","end":"18:00","arrive":"13:45","cap":6,"days":[1,2,3,4,5,6,0],"active":false},
       {"id":"acc-ev","product":"access","name":"Evening","start":"18:30","end":"22:00","arrive":"18:15","cap":6,"days":[5,6],"active":false},
     ],
@@ -176,7 +177,8 @@
       spa: 'Spa days are paid in full and are non-refundable. You can move your visit (subject to availability) by emailing us at least 30 days before.',
       stay: 'Spa breaks can be refunded if you cancel at least 30 days before arrival. With less notice the full cost is charged, and there are no refunds for leaving early.',
       house: '50% is paid now and the balance 6 weeks before arrival (bookings within 6 weeks are paid in full). Cancel 6+ months ahead and you can move your dates; 6+ weeks ahead, the deposit is kept; under 6 weeks, the full cost is kept. A £500 damage hold is placed on a card shortly before arrival (we email you a secure link to add it) and released within 48 hours of departure.'
-    },
+    },
+
     // ways to pay (user 2026-11-30): switched on and off in Settings → Payments; card is always on. Split the bill: on bookings
     // for minGuests or more, the lead guest can pay their share and everyone else gets their own payment link, paid within payWithinHours.
     payments: { methods: { card: true, applepay: true, googlepay: true, bank: true, paypal: true, paypal3: true, klarna: true }, split: { on: true, minGuests: 2, payWithinHours: 48 } },    vouchers: {
