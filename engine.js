@@ -79,6 +79,7 @@
   E.groupRates = cfg => { const r = cfg.rules || {}; return { on: r.groupOn !== false, from: +r.groupFrom || 6, pct: r.groupPct === 0 || r.groupPct ? +r.groupPct : 10 }; };
   E.groupOff = (cfg, b) => { const p = cfg.products[b.product] || {}, G = E.groupRates(cfg);
     if (!G.on || !p.groupDiscount || (b.guests || 0) < G.from || !G.pct) return null;
+    { const ses = b.sessionId && E.session(cfg, b.sessionId); if (ses && ses.noGroupDiscount) return null; }   // e.g. the Sunday group session: its price is already the group price
     const base = E.baseLines(cfg, b).filter(l => l.k === 'base').reduce((a, l) => a + l.amount, 0);
     return base ? { pct: G.pct, from: G.from, amount: Math.round(base * G.pct) / 100 } : null; };
   E.exclusiveExtra = (cfg, b, today) => {
@@ -259,18 +260,19 @@
       if (!h) why = 'Spa closed';
       else if (E.closedBetween(cfg, date, ['spa', 'product:' + product, 'session:' + s.id], st, en)) why = 'Closed';
       else if (E.stopSell(cfg, product, date)) why = 'Not available';
-      { const hr = E.houseReserved(cfg, date), ch = cfg.spa.changeover || 0; if (!why && hr && st < hr[1] + ch && hr[0] < en + ch) why = E.HOUSE_KEPT; }
+      { const hr = E.houseReserved(cfg, date), ch = s.noChangeover ? 0 : cfg.spa.changeover || 0; if (!why && hr && st < hr[1] + ch && hr[0] < en + ch) why = E.HOUSE_KEPT; }   // noChangeover: starts as the house's kept time ends (the hour after check-out is already the turnaround)
       const load = E.spaLoad(ix, date, st, en, cfg.spa.changeover || 0);
       let left;
       const excl = E.isExclusive(cfg, { product, guests: guests || 0, exclusive: opt.exclusive });
       if (excl) left = load.any ? 0 : p.kind === 'session' ? E.maxGuests(cfg, product) : s.cap;
       else left = load.exclusive ? 0 : Math.max(0, Math.min(s.cap - ((ix.ses[date] || {})[s.id] || 0), cfg.spa.capacity - load.people));
+      if (!why && guests && (s.min || s.max) && (guests < (+s.min || 1) || (s.max && guests > +s.max))) why = `For groups of ${s.min || 1} to ${s.max || E.maxGuests(cfg, product)} only`;   // a groups-only session (user 2026-12-03: Sundays 12:00-17:00)
       if (!why && left <= 0) why = excl ? (load.any ? 'Other guests are booked in then' : 'Spa already booked') : 'Full';
       else if (!why && guests && left < guests) why = `Only ${left} place${left === 1 ? '' : 's'} left`;
       const minG = E.minGuests(cfg, product, date);
       if (!why && guests && guests < minG) why = `Minimum ${minG} guests on this day`;
       if (!why && guests) why = E.includedFit(cfg, ix, { product, date, sessionId: s.id, guests });
-      return { id: s.id, name: s.name, start: s.start, end: s.end, arrive: s.arrive, length: s.length || 'half', price: E.unitPrice(cfg, product, date, 0, s.id), left, ok: !why, why };
+      return { id: s.id, name: s.name, start: s.start, end: s.end, arrive: s.arrive, length: s.length || 'half', min: s.min || 0, max: s.max || 0, price: E.unitPrice(cfg, product, date, 0, s.id), left, ok: !why, why };
     });
   };
   E.minGuests = (cfg, product, date) => { const p = cfg.products[product]; return (p.minByDay && p.minByDay[dow(date)]) || p.min || 1; };
@@ -922,7 +924,7 @@
     if (p.kind === 'stay') { const u = E.unitPrice(cfg, b.product, b.date, n); out.push({ k: 'base', label: `${p.name} · ${n} night${n === 1 ? '' : 's'} · ${cg} × £${u}${ex}`, amount: u * cg });
       exLine(); const s1 = E.singles(cfg, b); if (s1) out.push({ k: 'single', label: `Room to themselves · ${s1} guest${s1 === 1 ? '' : 's'} × ${n} night${n === 1 ? '' : 's'} × £${p.singleSupp}`, amount: s1 * n * p.singleSupp }); }
     else if (p.kind !== 'treat' && p.kind !== 'house') { const ses = E.session(cfg, b.sessionId), u = E.unitPrice(cfg, b.product, b.date, 0, b.sessionId);
-      out.push({ k: 'base', label: `${p.name}${ses && ses.length === 'full' ? ' · full day' : ses ? ' · half day' : ''} · ${cg} × £${u}${ex}`, amount: u * cg }); exLine(); }
+      out.push({ k: 'base', label: `${p.name}${ses && ses.length === 'full' ? ' · full day' : ses && ses.length === 'sunday' ? ' · Sunday group' : ses ? ' · half day' : ''} · ${cg} × £${u}${ex}`, amount: u * cg }); exLine(); }
     return out;
   };
   E.quote = (cfg, b, today) => {
